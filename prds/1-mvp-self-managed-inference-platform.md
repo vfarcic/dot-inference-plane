@@ -2,7 +2,7 @@
 
 **Issue**: [#1](https://github.com/vfarcic/dot-inference-plane/issues/1)
 **Priority**: High
-**Status**: Not Started
+**Status**: In Progress
 
 ---
 
@@ -78,11 +78,11 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 ## Milestones
 
 ### Milestone 1: Project Scaffolding & Go API Server Skeleton
-- [ ] Initialize Go module with project structure (`api/cmd/server/main.go`, `api/internal/`)
-- [ ] Set up HTTP router with health endpoints (`/healthz`, `/readyz`)
-- [ ] Implement K8s client initialization (in-cluster and out-of-cluster for dev)
-- [ ] Add token-based auth middleware (reads admin token from K8s Secret)
-- [ ] Verify: `go run` starts server, health endpoints respond, K8s client connects
+- [x] Initialize Go module with project structure (`api/cmd/server/main.go`, `api/internal/`)
+- [x] Set up HTTP router with health endpoints (`/healthz`, `/readyz`)
+- [x] Implement K8s client initialization (in-cluster and out-of-cluster for dev)
+- [x] Add token-based auth middleware (reads admin token from K8s Secret)
+- [x] Verify: `go run` starts server, health endpoints respond, K8s client connects
 
 ### Milestone 2: Provider Management API
 - [ ] `POST /api/v1/providers` — accepts cloud type + credentials, creates K8s Secret + ProviderConfig CR
