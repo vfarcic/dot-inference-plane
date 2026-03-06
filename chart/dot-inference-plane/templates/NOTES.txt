@@ -1,0 +1,17 @@
+dot-inference-plane has been installed!
+
+1. Get the admin token:
+
+   kubectl get secret {{ .Values.auth.secretName }} \
+     -n {{ .Release.Namespace }} \
+     -o jsonpath='{.data.{{ .Values.auth.secretKey }}}' | base64 -d; echo
+
+2. Port-forward the service:
+
+   kubectl port-forward svc/{{ include "dot-inference-plane.fullname" . }} \
+     -n {{ .Release.Namespace }} 8080:{{ .Values.service.port }}
+
+3. Test connectivity:
+
+   curl http://localhost:8080/healthz
+   curl -H "Authorization: Bearer <TOKEN>" http://localhost:8080/readyz

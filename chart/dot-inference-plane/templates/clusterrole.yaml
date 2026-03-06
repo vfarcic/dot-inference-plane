@@ -1,0 +1,21 @@
+{{- if .Values.rbac.create -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "dot-inference-plane.fullname" . }}
+  labels:
+    {{- include "dot-inference-plane.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["devopstoolkit.ai"]
+    resources: ["clusters"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["inference.devopstoolkit.ai"]
+    resources: ["llminferences"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["pkg.crossplane.io"]
+    resources: ["providerconfigs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+{{- end }}

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: dot-inference-plane
+description: Self-managed inference platform control plane
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

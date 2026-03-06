@@ -87,11 +87,11 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [x] Verify: `go run` starts server, health endpoints respond, K8s client connects
 
 ### Milestone 2: Setup Container (Local/kind) + Helm Chart + App Dockerfile
-- [ ] Multi-stage app Dockerfile: build Go (golang, embed placeholder) → runtime (distroless) — UI build stage added in M3
-- [ ] Minimal Helm chart: Deployment, Service, ServiceAccount, ClusterRole/Binding (RBAC for Crossplane CRs), Secret (admin token)
-- [ ] `values.yaml` with sensible defaults
-- [ ] Setup container Dockerfile with tools: `kind`, `kubectl`, `helm`, `crossplane` CLI
-- [ ] `bootstrap.sh`: create kind cluster → install Crossplane → `kubectl apply` crossplane-kubernetes Configuration (`xpkg.upbound.io/devops-toolkit/dot-kubernetes`) → `kubectl apply` crossplane-inference Configuration (`xpkg.upbound.io/devops-toolkit/dot-inference`) → wait for CRDs → install dot-ip via Helm → output URL + admin token
+- [x] Multi-stage app Dockerfile: build Go (golang, embed placeholder) → runtime (distroless) — UI build stage added in M3
+- [x] Minimal Helm chart: Deployment, Service, ServiceAccount, ClusterRole/Binding (RBAC for Crossplane CRs), Secret (admin token)
+- [x] `values.yaml` with sensible defaults
+- [x] Setup container Dockerfile with tools: `kind`, `kubectl`, `helm`, `crossplane` CLI
+- [x] `bootstrap.sh`: create kind cluster → install Crossplane → `kubectl apply` crossplane-kubernetes Configuration (`xpkg.upbound.io/devops-toolkit/dot-kubernetes`) → `kubectl apply` crossplane-inference Configuration (`xpkg.upbound.io/devops-toolkit/dot-inference`) → wait for CRDs → install dot-ip via Helm → output URL + admin token
 - [ ] Verify: `docker run` produces kind cluster with Crossplane, XRDs/CRDs exist, dot-ip running, health endpoints respond
 
 ### Milestone 3: Model Catalog (API + UI Foundation)
