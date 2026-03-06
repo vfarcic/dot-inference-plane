@@ -77,6 +77,8 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 
 ## Milestones
 
+> **Design principle:** Each feature milestone delivers a vertical slice (API + UI + Helm chart update) validated end-to-end in a local kind cluster with Crossplane. XRs create MRs without a ProviderConfig — MRs show failed/pending status, which is sufficient for local validation. Cloud connectivity is deferred to Milestone 8.
+
 ### Milestone 1: Project Scaffolding & Go API Server Skeleton
 - [x] Initialize Go module with project structure (`api/cmd/server/main.go`, `api/internal/`)
 - [x] Set up HTTP router with health endpoints (`/healthz`, `/readyz`)
@@ -84,61 +86,72 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [x] Add token-based auth middleware (reads admin token from K8s Secret)
 - [x] Verify: `go run` starts server, health endpoints respond, K8s client connects
 
-### Milestone 2: Provider Management API
-- [ ] `POST /api/v1/providers` — accepts cloud type + credentials, creates K8s Secret + ProviderConfig CR
-- [ ] `GET /api/v1/providers` — lists connected providers with connection status
-- [ ] `DELETE /api/v1/providers/{name}` — removes ProviderConfig + Secret
-- [ ] Credential validation on connect (e.g., AWS STS GetCallerIdentity)
-- [ ] Verify: can connect AWS/GCP/Azure provider via API and see status
+### Milestone 2: Setup Container (Local/kind) + Helm Chart + App Dockerfile
+- [ ] Multi-stage app Dockerfile: build Go (golang, embed placeholder) → runtime (distroless) — UI build stage added in M3
+- [ ] Minimal Helm chart: Deployment, Service, ServiceAccount, ClusterRole/Binding (RBAC for Crossplane CRs), Secret (admin token)
+- [ ] `values.yaml` with sensible defaults
+- [ ] Setup container Dockerfile with tools: `kind`, `kubectl`, `helm`, `crossplane` CLI
+- [ ] `bootstrap.sh`: create kind cluster → install Crossplane → `kubectl apply` crossplane-kubernetes Configuration (`xpkg.upbound.io/devops-toolkit/dot-kubernetes`) → `kubectl apply` crossplane-inference Configuration (`xpkg.upbound.io/devops-toolkit/dot-inference`) → wait for CRDs → install dot-ip via Helm → output URL + admin token
+- [ ] Verify: `docker run` produces kind cluster with Crossplane, XRDs/CRDs exist, dot-ip running, health endpoints respond
 
-### Milestone 3: Cluster Management API
-- [ ] `POST /api/v1/clusters` — translates user input to `devopstoolkit.ai/v2 Cluster` CR with correct compositionSelector and auto-enabled apps (vllm, nvidia, keda, prometheus, envoyGateway)
-- [ ] `GET /api/v1/clusters` — lists clusters with live status from CR conditions
-- [ ] `GET /api/v1/clusters/{name}` — cluster details (provider, GPU config, node status)
-- [ ] `DELETE /api/v1/clusters/{name}` — deletes Cluster CR
-- [ ] Verify: create/list/delete clusters via API, status reflects CR state
-
-### Milestone 4: Model Deployment API
-- [ ] `POST /api/v1/models` — translates user input to `inference.devopstoolkit.ai/v1alpha1 LLMInference` CR (derives providerConfigName from cluster, auto-generates ingressHost)
-- [ ] `GET /api/v1/models` — lists deployed models with status
-- [ ] `GET /api/v1/models/{name}` — model details including endpoint URL
-- [ ] `DELETE /api/v1/models/{name}` — deletes LLMInference CR
-- [ ] Verify: deploy/list/delete models via API, endpoint URL is displayed
-
-### Milestone 5: Model Catalog & SSE Events
-- [ ] `GET /api/v1/catalog` — serves curated catalog of ~20 popular models with recommended GPU configs, metadata (params, license, use case)
-- [ ] Create `catalog/models.yaml` with model entries (Qwen, Llama, Mistral, DeepSeek, BAAI embeddings, etc.)
-- [ ] `GET /api/v1/events` — SSE stream pushing real-time status changes for providers, clusters, and models via K8s informers/watchers
-- [ ] Verify: catalog returns model list; SSE stream delivers status updates when CRs change
-
-### Milestone 6: React Web UI
+### Milestone 3: Model Catalog (API + UI Foundation)
 - [ ] Initialize React + Vite + TypeScript project with shadcn/ui
 - [ ] Login page (admin token authentication)
-- [ ] Dashboard page (overview of providers, clusters, models)
-- [ ] Providers page (connect/list/delete cloud providers)
-- [ ] Clusters page (create/list/detail/delete GPU clusters with real-time status via SSE)
-- [ ] Models page (deploy/list/detail/delete models with real-time status via SSE)
-- [ ] Catalog page (browse models, search/filter, one-click deploy)
+- [ ] Layout shell (sidebar/nav)
+- [ ] `catalog/models.yaml` with ~20 curated models (Qwen, Llama, Mistral, DeepSeek, BAAI embeddings, etc.) with recommended GPU configs, metadata (params, license, use case)
+- [ ] `GET /api/v1/catalog` — serves catalog from embedded YAML
+- [ ] Catalog UI page (browse, search/filter, model detail with GPU recommendations) — browse-only, deploy button added in M5
+- [ ] Update multi-stage Dockerfile to include UI build (node → Go with embedded UI → distroless)
+- [ ] Update Helm chart with catalog ConfigMap
+- [ ] Verify: rebuild image, re-run setup container, login, browse catalog in browser
+
+### Milestone 4: Cluster Management (API + UI + SSE)
+- [ ] `POST /api/v1/clusters` — translate input to `devopstoolkit.ai/v2 Cluster` XR with compositionSelector and auto-enabled apps (vllm, nvidia, keda, prometheus, envoyGateway)
+- [ ] `GET /api/v1/clusters` — list clusters with live status from CR conditions
+- [ ] `GET /api/v1/clusters/{name}` — cluster details (provider, GPU config, node status)
+- [ ] `DELETE /api/v1/clusters/{name}` — delete Cluster CR
+- [ ] `GET /api/v1/events` — SSE stream via K8s informers/watchers (cluster events)
+- [ ] Clusters UI page (create form, list with real-time status via SSE, detail view, delete)
+- [ ] Update chart RBAC for Cluster CRs
+- [ ] Verify: create cluster via UI → XR created → MRs created (failed/pending without cloud) → status visible via SSE → delete works
+
+### Milestone 5: Model Deployment (API + UI)
+- [ ] `POST /api/v1/models` — translate input to `inference.devopstoolkit.ai/v1alpha1 LLMInference` XR (derive providerConfigName from cluster, auto-generate ingressHost)
+- [ ] `GET /api/v1/models` — list deployed models with status
+- [ ] `GET /api/v1/models/{name}` — model details including endpoint URL
+- [ ] `DELETE /api/v1/models/{name}` — delete LLMInference CR
+- [ ] Extend SSE stream for model events
+- [ ] Models UI page (deploy from catalog with one-click, list with real-time status via SSE, detail, delete)
+- [ ] Add deploy button to catalog page (wires into model deployment API)
 - [ ] OpenAI API endpoint display on model detail (URL + usage example)
-- [ ] Verify: full user flow works — login → connect provider → create cluster → deploy model from catalog → see endpoint
+- [ ] Update chart RBAC for LLMInference CRs
+- [ ] Verify: deploy model from catalog → XR/MRs created → status visible → endpoint URL displayed → delete works
 
-### Milestone 7: Helm Chart & Application Dockerfile
-- [ ] Multi-stage Dockerfile: build UI (node:22-alpine) → build Go (golang:1.23, embed UI) → runtime (distroless)
-- [ ] Helm chart with: Deployment, Service, ServiceAccount, ClusterRole/Binding (RBAC for Cluster + LLMInference + ProviderConfig CRs), Ingress (optional), ConfigMap (catalog), Secret (admin token)
-- [ ] `values.yaml` with sensible defaults
-- [ ] Verify: `helm install` on a cluster with Crossplane deploys working platform
+### Milestone 6: Provider Management (API + UI)
+- [ ] `POST /api/v1/providers` — accept cloud type + credentials, create K8s Secret + ProviderConfig CR
+- [ ] `GET /api/v1/providers` — list connected providers with connection status
+- [ ] `DELETE /api/v1/providers/{name}` — remove ProviderConfig + Secret
+- [ ] Credential validation on connect (AWS STS GetCallerIdentity, GCP IAM, Azure identity)
+- [ ] Extend SSE for provider events
+- [ ] Providers UI page (connect, list, delete cloud providers)
+- [ ] Update chart RBAC for ProviderConfig CRs
+- [ ] Verify: connect provider with real creds → ProviderConfig healthy → previously-created clusters/models start reconciling
 
-### Milestone 8: Setup Container
-- [ ] Dockerfile with all tools: kubectl, helm, crossplane CLI, kind, cloud CLIs (aws, gcloud, az)
-- [ ] `bootstrap.sh` — main entry point that orchestrates: detect mode (local/existing), create kind cluster if local, install Crossplane, install providers, install compositions (crossplane-kubernetes + crossplane-inference), install dot-ip via Helm, output URL + admin token
-- [ ] Local dev mode: creates kind cluster automatically
-- [ ] Production mode: connects to existing cluster via mounted kubeconfig
-- [ ] Verify: `docker run` from scratch produces a working control plane with accessible Web UI
+### Milestone 7: Dashboard & Polish
+- [ ] Dashboard page (overview of providers, clusters, models with counts and status summary)
+- [ ] Full end-to-end flow validation: login → connect provider → create cluster → deploy model from catalog → see endpoint
+- [ ] UI polish: error states, loading states, empty states, responsive layout
+
+### Milestone 8: Setup Container — Cloud Mode
+- [ ] Add cloud CLIs to setup container image (`aws`, `gcloud`, `az`)
+- [ ] Detect mounted kubeconfig → skip kind creation, use existing cluster
+- [ ] Production mode bootstrap: install Crossplane + configurations + dot-ip on existing cluster
+- [ ] Verify: `docker run` against real cloud K8s cluster produces working platform
 
 ### Milestone 9: Tests & CI
-- [ ] Unit tests for CR translation logic (provider → ProviderConfig, cluster input → Cluster CR, model input → LLMInference CR)
+- [ ] Unit tests for CR translation logic (cluster input → Cluster XR, model input → LLMInference XR, provider input → ProviderConfig)
 - [ ] Unit tests for auth middleware
-- [ ] Integration tests against a kind cluster with CRDs installed (no real cloud resources)
+- [ ] Integration tests against kind cluster with CRDs installed (no real cloud resources)
 - [ ] React component tests with React Testing Library
 - [ ] GitHub Actions CI: lint, test (Go + UI), build Docker images
 - [ ] Verify: all tests pass, CI pipeline is green
@@ -286,7 +299,7 @@ dot-inference-plane/
 | CRDs must exist before API server can watch them | Helm chart pre-install hook verifies CRDs; startup probe retries for 60s |
 | Cluster provisioning takes 10-20 minutes | SSE provides live status; UI shows progress with expected duration |
 | User deploys model before cluster is ready | API validates cluster status before accepting model deployment |
-| ProviderConfig must exist for LLMInference | Cluster creation auto-creates ProviderConfig; API links them by name |
+| ProviderConfig must exist for LLMInference to reconcile | During local dev, MRs fail gracefully without ProviderConfig; in production, provider must be connected (M6) before clusters/models reconcile against cloud |
 | HuggingFace models may need auth token | Platform config supports HF token as Secret reference; passed to vLLM |
 
 ## Market Context
