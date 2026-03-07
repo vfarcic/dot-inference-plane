@@ -1,36 +1,59 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useCatalog } from '@/hooks/useCatalog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import ModelCard from '@/components/catalog/ModelCard';
 
-const CATEGORIES = ['All', 'Chat', 'Code', 'Embedding', 'Vision'] as const;
+const SORT_OPTIONS = [
+  { value: 'trendingScore', label: 'Trending' },
+  { value: 'downloads', label: 'Downloads' },
+  { value: 'likes', label: 'Likes' },
+] as const;
+
+const PIPELINE_TAGS = [
+  { value: '', label: 'All' },
+  { value: 'text-generation', label: 'Text Generation' },
+  { value: 'text-to-image', label: 'Text to Image' },
+  { value: 'text2text-generation', label: 'Text2Text' },
+  { value: 'feature-extraction', label: 'Embedding' },
+  { value: 'image-text-to-text', label: 'Vision' },
+] as const;
+
+const PAGE_SIZE = 20;
 
 export default function CatalogPage() {
-  const { models, loading, error } = useCatalog();
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<string>('All');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [sort, setSort] = useState('trendingScore');
+  const [filter, setFilter] = useState('');
+  const [offset, setOffset] = useState(0);
 
-  const filtered = useMemo(() => {
-    return models.filter((m) => {
-      const matchesCategory = category === 'All' || m.category === category.toLowerCase();
-      const q = search.toLowerCase();
-      const matchesSearch =
-        !q ||
-        m.name.toLowerCase().includes(q) ||
-        m.provider.toLowerCase().includes(q) ||
-        m.id.toLowerCase().includes(q);
-      return matchesCategory && matchesSearch;
-    });
-  }, [models, search, category]);
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setOffset(0);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  if (loading) {
-    return <div className="p-6 text-muted-foreground">Loading catalog...</div>;
-  }
+  const { models, total, loading, error } = useCatalog({
+    search: debouncedSearch,
+    sort,
+    limit: PAGE_SIZE,
+    offset,
+    filter,
+  });
 
-  if (error) {
-    return <div className="p-6 text-destructive">Error: {error}</div>;
-  }
+  const handleSortChange = (value: string) => {
+    setSort(value);
+    setOffset(0);
+  };
+
+  const handleFilterChange = (value: string) => {
+    setFilter(value);
+    setOffset(0);
+  };
 
   return (
     <div className="space-y-6 p-6">
@@ -44,27 +67,70 @@ export default function CatalogPage() {
           className="sm:max-w-xs"
         />
         <div className="flex gap-2">
-          {CATEGORIES.map((cat) => (
+          {SORT_OPTIONS.map((opt) => (
             <Button
-              key={cat}
-              variant={category === cat ? 'default' : 'outline'}
+              key={opt.value}
+              variant={sort === opt.value ? 'default' : 'outline'}
               size="sm"
-              onClick={() => setCategory(cat)}
+              onClick={() => handleSortChange(opt.value)}
             >
-              {cat}
+              {opt.label}
             </Button>
           ))}
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      <div className="flex flex-wrap gap-2">
+        {PIPELINE_TAGS.map((tag) => (
+          <Button
+            key={tag.value}
+            variant={filter === tag.value ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => handleFilterChange(tag.value)}
+          >
+            {tag.label}
+          </Button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="text-muted-foreground">Loading catalog...</div>
+      ) : error ? (
+        <div className="text-destructive">Error: {error}</div>
+      ) : models.length === 0 ? (
         <p className="text-muted-foreground">No models match your filters.</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((model) => (
-            <ModelCard key={model.id} model={model} />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {models.map((model) => (
+              <ModelCard key={model.id} model={model} />
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Showing {offset + 1}–{offset + models.length} of {total}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={offset === 0}
+                onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={models.length < PAGE_SIZE}
+                onClick={() => setOffset(offset + PAGE_SIZE)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

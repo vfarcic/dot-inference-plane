@@ -49,8 +49,8 @@ func main() {
 	// Set up handlers
 	health := handler.NewHealth(k8sClient)
 
-	catalogStore := catalog.NewStore(cfg.CatalogFilePath)
-	catalogHandler := handler.NewCatalog(catalogStore)
+	hfClient := catalog.NewHFClient()
+	catalogHandler := handler.NewCatalog(hfClient)
 
 	// API sub-mux (auth-protected)
 	apiMux := http.NewServeMux()

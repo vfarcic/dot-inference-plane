@@ -1,6 +1,16 @@
 {
   "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.14.0/.schema/devbox.schema.json",
   "packages": [
-    "kubernetes-helm@3.19.1"
-  ]
+    "kind@0.31.0",
+    "kubernetes-helm@3.19.1",
+    "vals@0.43.5"
+  ],
+  "shell": {
+    "init_hook": [
+      "export PATH=\"$HOME/.local/bin:$PATH\"",
+      "[ -n \"$USE_VALS\" ] && eval \"$(vals env -export -f .env.vals.yaml)\" || true",
+      "[ -f .env ] && source .env || true"
+    ],
+    "scripts": {}
+  }
 }

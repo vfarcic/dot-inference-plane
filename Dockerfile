@@ -17,13 +17,11 @@ WORKDIR /build
 COPY api/go.mod api/go.sum ./api/
 RUN cd api && go mod download
 
-# Copy catalog into embed location
-COPY catalog/models.yaml ./api/internal/catalog/models.yaml
+COPY api/ ./api/
 
-# Copy UI dist into embed location
+# Copy UI dist into embed location (after api/ to overwrite placeholder)
 COPY --from=ui-builder /ui/dist ./api/cmd/server/dist/
 
-COPY api/ ./api/
 RUN cd api && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /dot-ip ./cmd/server
 
 # ── Stage 3: Runtime ─────────────────────────────────────────────────────────

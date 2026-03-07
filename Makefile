@@ -30,4 +30,5 @@ bootstrap: build-app build-setup
 		-v /var/run/docker.sock:/var/run/docker.sock \
 		-v $(CURDIR)/$(CHART_DIR):/chart/dot-inference-plane \
 		-e CLUSTER_NAME=$(CLUSTER_NAME) \
+		-e APP_IMAGE=$(APP_IMAGE):$(TAG) \
 		$(SETUP_IMAGE):$(TAG)

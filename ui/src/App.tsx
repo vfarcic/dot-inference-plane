@@ -23,7 +23,7 @@ export default function App() {
           }
         >
           <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/catalog/:id" element={<CatalogDetailPage />} />
+          <Route path="/catalog/*" element={<CatalogDetailPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/catalog" replace />} />
       </Routes>

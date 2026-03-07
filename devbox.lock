@@ -5,6 +5,54 @@
       "last_modified": "2026-02-08T07:51:33Z",
       "resolved": "github:NixOS/nixpkgs/fef9403a3e4d31b0a23f0bacebbec52c248fbb51?lastModified=1770537093"
     },
+    "kind@0.31.0": {
+      "last_modified": "2026-02-23T15:40:43Z",
+      "resolved": "github:NixOS/nixpkgs/80d901ec0377e19ac3f7bb8c035201e2e098cc97#kind",
+      "source": "devbox-search",
+      "version": "0.31.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/rda19grlrih0ks0mxzhzy4sqh83mb0x4-kind-0.31.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/rda19grlrih0ks0mxzhzy4sqh83mb0x4-kind-0.31.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/kfx7g36zfqdynlj9hsaxvbswyh0k35yr-kind-0.31.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/kfx7g36zfqdynlj9hsaxvbswyh0k35yr-kind-0.31.0"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/c2nw6gz2w240crs0afab0braazmaagjk-kind-0.31.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/c2nw6gz2w240crs0afab0braazmaagjk-kind-0.31.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/j7xm61bjdrampp2bmw3zsbj896zllhgf-kind-0.31.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/j7xm61bjdrampp2bmw3zsbj896zllhgf-kind-0.31.0"
+        }
+      }
+    },
     "kubernetes-helm@3.19.1": {
       "last_modified": "2026-02-23T15:40:43Z",
       "resolved": "github:NixOS/nixpkgs/80d901ec0377e19ac3f7bb8c035201e2e098cc97#kubernetes-helm",
@@ -50,6 +98,54 @@
             }
           ],
           "store_path": "/nix/store/3bjwp28yvv86pih7k9p7n7w5jhcn8qd9-kubernetes-helm-3.19.1"
+        }
+      }
+    },
+    "vals@0.43.5": {
+      "last_modified": "2026-02-26T05:06:13Z",
+      "resolved": "github:NixOS/nixpkgs/26eaeac4e409d7b5a6bf6f90a2a2dc223c78d915#vals",
+      "source": "devbox-search",
+      "version": "0.43.5",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/3mb3s1pzar5ij46gcpd24dqbwmrw0wcx-vals-0.43.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/3mb3s1pzar5ij46gcpd24dqbwmrw0wcx-vals-0.43.5"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/b83bnsqz3fmxpa7i9b5cda6gqjii0as3-vals-0.43.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/b83bnsqz3fmxpa7i9b5cda6gqjii0as3-vals-0.43.5"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/ckdhsghsspqacyxm2w07m5bsbs0hqr0v-vals-0.43.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/ckdhsghsspqacyxm2w07m5bsbs0hqr0v-vals-0.43.5"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/by2i6yrl9hwlp09402rizhzfnqj5l77k-vals-0.43.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/by2i6yrl9hwlp09402rizhzfnqj5l77k-vals-0.43.5"
         }
       }
     }

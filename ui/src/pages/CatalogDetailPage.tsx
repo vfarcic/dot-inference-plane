@@ -1,20 +1,19 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useCatalog } from '@/hooks/useCatalog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+
+function formatNumber(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
 
 export default function CatalogDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const { models, loading } = useCatalog();
+  const location = useLocation();
+  const id = location.pathname.replace('/catalog/', '');
+  const { models, loading } = useCatalog({ search: id, limit: 50 });
   const navigate = useNavigate();
 
   if (loading) {
@@ -41,12 +40,14 @@ export default function CatalogDetailPage() {
 
       <div className="flex items-start gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{model.name}</h1>
-          <p className="text-muted-foreground">{model.provider}</p>
+          <h1 className="text-2xl font-bold">{model.id}</h1>
+          <p className="text-muted-foreground">{model.author}</p>
         </div>
-        <Badge variant="outline" className="ml-auto">
-          {model.category}
-        </Badge>
+        {model.pipelineTag && (
+          <Badge variant="outline" className="ml-auto">
+            {model.pipelineTag}
+          </Badge>
+        )}
       </div>
 
       <Card>
@@ -55,44 +56,27 @@ export default function CatalogDetailPage() {
         </CardHeader>
         <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
           <div>
-            <span className="font-medium">Parameters:</span> {model.params}
+            <span className="font-medium">Downloads:</span> {formatNumber(model.downloads)}
           </div>
           <div>
-            <span className="font-medium">License:</span> {model.license}
+            <span className="font-medium">Likes:</span> {formatNumber(model.likes)}
           </div>
-          <div className="sm:col-span-2">
-            <span className="font-medium">Use Case:</span> {model.useCase}
+          <div>
+            <span className="font-medium">Last Modified:</span>{' '}
+            {new Date(model.lastModified).toLocaleDateString()}
           </div>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>GPU Recommendations</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>GPU</TableHead>
-                <TableHead>VRAM</TableHead>
-                <TableHead>Count</TableHead>
-                <TableHead>Quantization</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {model.gpuConfigs.map((gc, i) => (
-                <TableRow key={i}>
-                  <TableCell className="font-medium">{gc.gpu}</TableCell>
-                  <TableCell>{gc.vram}</TableCell>
-                  <TableCell>{gc.count}</TableCell>
-                  <TableCell>{gc.quantization}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      {model.tags.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {model.tags.map((tag) => (
+            <Badge key={tag} variant="secondary">
+              {tag}
+            </Badge>
+          ))}
+        </div>
+      )}
 
       <Button disabled>Deploy (coming soon)</Button>
     </div>

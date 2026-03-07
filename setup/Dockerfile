@@ -5,16 +5,20 @@ FROM debian:bookworm-slim
 ARG TARGETARCH
 
 # Pinned tool versions
-ARG KIND_VERSION=0.27.0
-ARG KUBECTL_VERSION=1.33.1
-ARG HELM_VERSION=3.17.3
+ARG KIND_VERSION=0.31.0
+ARG KUBECTL_VERSION=1.35.2
+ARG HELM_VERSION=4.1.0
+ARG DOCKER_VERSION=28.1.1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
-    docker.io \
     jq \
   && rm -rf /var/lib/apt/lists/*
+
+# Install Docker CLI (static binary — avoids outdated docker.io Debian package)
+RUN curl -fsSL "https://download.docker.com/linux/static/stable/$(uname -m)/docker-${DOCKER_VERSION}.tgz" \
+    | tar xz -C /usr/local/bin --strip-components=1 docker/docker
 
 # Install kind
 RUN curl -Lo /usr/local/bin/kind \

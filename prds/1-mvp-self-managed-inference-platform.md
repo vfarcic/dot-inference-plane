@@ -62,7 +62,7 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - A user with zero Kubernetes knowledge can go from nothing to a running LLM inference endpoint in under 30 minutes (excluding cluster provisioning wait time)
 - The setup container bootstraps a full control plane with one command
 - Cloud providers can be connected entirely through the Web UI
-- Models can be deployed from a curated catalog with one click
+- Models can be deployed from a searchable catalog (sourced from Hugging Face) with one click
 - All cluster and model status is visible in real-time without using kubectl
 
 ## Ownership Boundaries
@@ -100,18 +100,17 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [x] Initialize React + Vite + TypeScript project with shadcn/ui
 - [x] Login page (admin token authentication)
 - [x] Layout shell (sidebar/nav)
-- [x] `catalog/models.yaml` with ~20 curated models (Qwen, Llama, Mistral, DeepSeek, BAAI embeddings, etc.) with recommended GPU configs, metadata (params, license, use case)
-- [x] `GET /api/v1/catalog` — serves catalog from embedded YAML
-- [x] Catalog UI page (browse, search/filter, model detail with GPU recommendations) — browse-only, deploy button added in M5
+- [x] `GET /api/v1/catalog` — proxy/cache Hugging Face Hub API with search, sort (trendingScore/downloads/likes), pipeline_tag filter, and pagination (limit/offset)
+- [x] Catalog UI page (browse, server-side search with debounce, sort buttons, pipeline_tag filter, pagination, model detail with tags) — browse-only, deploy button added in M5
 - [x] Update multi-stage Dockerfile to include UI build (node → Go with embedded UI → distroless)
-- [x] Update Helm chart with catalog ConfigMap + Ingress
-- [ ] Docs: model catalog usage, customization (`docs/catalog.md`)
-- [ ] Verify: rebuild image, re-run setup container, login, browse catalog in browser
+- [x] Update Helm chart with Ingress
+- [ ] Docs: model catalog usage (`docs/catalog.md`)
+- [x] Verify: rebuild image, load into KinD, login, browse catalog, search for models (e.g., Kimi), verify detail page
 
 ### Milestone 4: Cluster Management (API + UI + SSE)
 - [ ] `POST /api/v1/clusters` — translate input to `devopstoolkit.ai/v2 Cluster` XR with compositionSelector and auto-enabled apps (vllm, nvidia, keda, prometheus, envoyGateway)
-- [ ] `GET /api/v1/clusters` — list clusters with live status from CR conditions
-- [ ] `GET /api/v1/clusters/{name}` — cluster details (provider, GPU config, node status)
+- [ ] `GET /api/v1/clusters` — list clusters with live status from CR conditions, including GPU type and available VRAM per node
+- [ ] `GET /api/v1/clusters/{name}` — cluster details (provider, GPU config, node status, available GPU resources)
 - [ ] `DELETE /api/v1/clusters/{name}` — delete Cluster CR
 - [ ] `GET /api/v1/events` — SSE stream via K8s informers/watchers (cluster events)
 - [ ] Clusters UI page (create form, list with real-time status via SSE, detail view, delete)
@@ -120,17 +119,21 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] Verify: create cluster via UI → XR created → MRs created (failed/pending without cloud) → status visible via SSE → delete works
 
 ### Milestone 5: Model Deployment (API + UI)
+- [ ] `GET /api/v1/catalog/{id}` — fetch single model details from HF API (`/api/models/{id}`), including `safetensors.parameters` (param count by dtype), `safetensors.total`, `usedStorage`, and `config` (architecture)
+- [ ] Resource estimation logic: calculate minimum GPU VRAM from param count + dtype (e.g., BF16 = 2 bytes/param + ~20% overhead for KV cache). Use this to determine required GPU count and type
+- [ ] Deploy form: when user selects a model, fetch its HF details and prepopulate: container image (`vllm/vllm-openai`), resource requests (GPU count, memory), and tensor parallelism based on estimated VRAM requirements
+- [ ] Cluster filtering: in the deploy form's cluster selector, only show clusters whose GPU nodes have sufficient VRAM to run the selected model (compare estimated VRAM requirement against cluster GPU capacity from M4)
 - [ ] `POST /api/v1/models` — translate input to `inference.devopstoolkit.ai/v1alpha1 LLMInference` XR (derive providerConfigName from cluster, auto-generate ingressHost)
 - [ ] `GET /api/v1/models` — list deployed models with status
 - [ ] `GET /api/v1/models/{name}` — model details including endpoint URL
 - [ ] `DELETE /api/v1/models/{name}` — delete LLMInference CR
 - [ ] Extend SSE stream for model events
 - [ ] Models UI page (deploy from catalog with one-click, list with real-time status via SSE, detail, delete)
-- [ ] Add deploy button to catalog page (wires into model deployment API)
+- [ ] Add deploy button to catalog detail page (wires into model deployment API)
 - [ ] OpenAI API endpoint display on model detail (URL + usage example)
 - [ ] Update chart RBAC for LLMInference CRs
 - [ ] Docs: model deployment API reference and UI guide (`docs/models.md`)
-- [ ] Verify: deploy model from catalog → XR/MRs created → status visible → endpoint URL displayed → delete works
+- [ ] Verify: deploy model from catalog → resource estimates shown → only capable clusters listed → XR/MRs created → status visible → endpoint URL displayed → delete works
 
 ### Milestone 6: Provider Management (API + UI)
 - [ ] `POST /api/v1/providers` — accept cloud type + credentials, create K8s Secret + ProviderConfig CR
@@ -149,7 +152,14 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] UI polish: error states, loading states, empty states, responsive layout
 - [ ] Docs: dashboard overview, full end-to-end walkthrough (`docs/walkthrough.md`)
 
-### Milestone 8: Image Publishing & User-Facing Setup
+### Milestone 8: Competitive Analysis & UX Improvements
+- [ ] Explore baseten.co end-to-end: model deployment flow, dashboard UX, autoscaling controls, metrics display, pricing model
+- [ ] Explore Replicate, Modal, Together AI, Fireworks AI — compare onboarding, deploy-to-endpoint time, model catalog UX, monitoring
+- [ ] Document findings: what they do well, what's missing, ideas we should adopt
+- [ ] Identify concrete UX improvements for dot-ip based on findings (create follow-up tasks or a new PRD)
+
+### Milestone 9: Image Publishing & User-Facing Setup
+
 - [ ] Publish app and setup images to ghcr.io
 - [ ] GitHub Actions workflow for image builds on tag/release
 - [ ] User-facing `docker run` command pulls published images, creates KinD cluster with everything
@@ -159,7 +169,7 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] Docs: cloud mode setup, production deployment guide (`docs/production.md`)
 - [ ] Verify: `docker run ghcr.io/.../dot-ip-setup` produces working platform without cloning repo
 
-### Milestone 9: Tests & CI
+### Milestone 10: Tests & CI
 - [ ] Unit tests for CR translation logic (cluster input → Cluster XR, model input → LLMInference XR, provider input → ProviderConfig)
 - [ ] Unit tests for auth middleware
 - [ ] Integration tests against kind cluster with CRDs installed (no real cloud resources)
@@ -188,9 +198,7 @@ The following features should each become their own PRD once the MVP is complete
 - **Model update** — Change GPU count, scaling params on existing deployments
 - **Embedding model support** — *Requires cp-inf: composition tweaks for embedding-specific config*
 - **Log viewing** — View model stdout/stderr from the UI for debugging
-- **Model compatibility validation** — Warn users if selected GPU is insufficient for a model
-- **Community catalog additions** — Let users add custom models to the catalog
-- **Fine-tuned model support** — Deploy custom HuggingFace models not in the catalog
+- **Model compatibility validation** — Enhance VRAM estimation with runtime profiling data (KV cache size at various context lengths, batch sizes). MVP uses static calculation from HF safetensors param count
 - **Hybrid cloud** — Deploy clusters across multiple providers simultaneously
 
 ### Lower Priority (P3) — Create PRDs when P2 is substantially complete
@@ -240,7 +248,8 @@ The following features should each become their own PRD once the MVP is complete
 | POST | `/api/v1/models` | Deploy a model |
 | GET | `/api/v1/models/{name}` | Model details |
 | DELETE | `/api/v1/models/{name}` | Undeploy model |
-| GET | `/api/v1/catalog` | List curated models |
+| GET | `/api/v1/catalog` | Search models from Hugging Face Hub |
+| GET | `/api/v1/catalog/{id}` | Model details from HF (includes safetensors param counts for resource estimation) |
 | GET | `/api/v1/events` | SSE stream (status changes) |
 | GET | `/healthz` | Liveness |
 | GET | `/readyz` | Readiness |
@@ -263,8 +272,23 @@ User: { provider: "gcp", nodeSize: "small", gpu: { nodeSize: "medium" } }
 
 **Model deployment** (`POST /api/v1/models`):
 ```
-User: { model: "Qwen/Qwen2.5-1.5B-Instruct", cluster: "my-cluster", gpuCount: 1 }
+User selects model "Qwen/Qwen3.5-9B" from catalog
+  → Backend fetches HF model details: safetensors.parameters.BF16 = 9.6B → ~19.2 GB VRAM (2 bytes/param)
+  → Deploy form prepopulates: image=vllm/vllm-openai, gpuCount=1 (fits in 1x A100-40GB), tensorParallelism=1
+  → Cluster selector shows only clusters with ≥24 GB GPU VRAM available
+  → User confirms: { model: "Qwen/Qwen3.5-9B", cluster: "my-cluster", gpuCount: 1 }
   → LLMInference CR: spec.model, spec.gpu, spec.providerConfigName (from cluster), spec.ingressHost (auto-generated)
+```
+
+**HF model details** (used for resource estimation):
+```
+GET https://huggingface.co/api/models/{id}
+  → safetensors.parameters: { BF16: 9653100528 }  — param count by dtype, key for VRAM estimation
+  → safetensors.total: 9653104368                   — total param count
+  → usedStorage: 19319118862                         — disk size in bytes (model weights)
+  → config.architectures: ["Qwen3ForCausalLM"]       — model architecture
+Note: the list API (/api/models?search=...) does NOT return safetensors data.
+      The single-model API (/api/models/{id}) must be called when user selects a model.
 ```
 
 ## Directory Structure
@@ -280,7 +304,7 @@ dot-inference-plane/
 │   ├── internal/
 │   │   ├── handler/              # catalog, health, ui
 │   │   ├── middleware/           # auth, logging
-│   │   ├── catalog/              # embedded model catalog store
+│   │   ├── catalog/              # Hugging Face API client + cache
 │   │   ├── k8s/                  # client, CR operations, watcher
 │   │   ├── types/                # domain types
 │   │   └── config/
@@ -297,7 +321,6 @@ dot-inference-plane/
 ├── chart/                        # Helm chart
 │   └── dot-inference-plane/
 ├── docs/                         # Documentation (detailed guides)
-├── catalog/models.yaml           # Curated model catalog
 ├── Dockerfile                    # Multi-stage: UI → Go → distroless
 ├── Makefile
 └── README.md                     # Minimal — links to docs/
@@ -317,7 +340,7 @@ dot-inference-plane/
 
 Based on analysis of 17+ platforms (Baseten, Replicate, Modal, Together AI, Fireworks AI, Ray Serve, BentoML, Lepton AI, KServe, Seldon Core, Triton, vLLM Production Stack, Ollama, LocalAI, Kaito, GPUStack, llm-d). Key competitive insights:
 
-- Every successful platform has a **model catalog** with recommended GPU configs (biggest UX win for non-experts)
+- Every successful platform has a **model catalog** (biggest UX win for non-experts) — sourcing from Hugging Face ensures always-current data
 - **Scale-to-zero** is table-stakes for cost management (P2 priority)
 - **API playground** is offered by most competitors (P2 priority)
 - Self-managed platforms (KServe, Kaito, GPUStack) all struggle with UX — this is our key differentiator

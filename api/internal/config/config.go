@@ -25,9 +25,6 @@ type Config struct {
 
 	// AdminTokenSecretKey is the key inside the Secret.
 	AdminTokenSecretKey string
-
-	// CatalogFilePath overrides the embedded catalog models.yaml.
-	CatalogFilePath string
 }
 
 // Load reads configuration from environment variables with sensible defaults.
@@ -44,15 +41,12 @@ func Load() Config {
 	secretKey := envOrDefault("ADMIN_TOKEN_SECRET_KEY", "token")
 	adminToken := os.Getenv("ADMIN_TOKEN") // may be empty; loaded from Secret later
 
-	catalogFilePath := os.Getenv("CATALOG_FILE_PATH")
-
 	return Config{
 		Port:                 port,
 		AdminToken:           adminToken,
 		Namespace:            namespace,
 		AdminTokenSecretName: secretName,
 		AdminTokenSecretKey:  secretKey,
-		CatalogFilePath:      catalogFilePath,
 	}
 }
 

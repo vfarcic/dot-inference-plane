@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ── Configuration ────────────────────────────────────────────────────────────
 CLUSTER_NAME="${CLUSTER_NAME:-dot-ip}"
-CROSSPLANE_VERSION="${CROSSPLANE_VERSION:-1.19}"
+CROSSPLANE_VERSION="${CROSSPLANE_VERSION:-2.2}"
 DOT_IP_CHART="${DOT_IP_CHART:-/chart/dot-inference-plane}"
 DOT_IP_NAMESPACE="${DOT_IP_NAMESPACE:-dot-inference-plane}"
 ADMIN_TOKEN="${ADMIN_TOKEN:-}"
@@ -71,7 +71,7 @@ kind: Configuration
 metadata:
   name: dot-kubernetes
 spec:
-  package: xpkg.upbound.io/devopstoolkit/dot-kubernetes:v0.12.1
+  package: xpkg.upbound.io/devops-toolkit/dot-kubernetes:v2.0.21
 EOF
 
 kubectl apply -f - <<'EOF'
@@ -80,7 +80,7 @@ kind: Configuration
 metadata:
   name: dot-inference
 spec:
-  package: xpkg.upbound.io/devopstoolkit/dot-inference:v0.0.4
+  package: xpkg.upbound.io/devops-toolkit/dot-inference:v0.1.6
 EOF
 ok "Configurations applied"
 
@@ -103,8 +103,14 @@ kubectl wait --for=condition=Established \
    kubectl wait --for=condition=Established crd/llminferences.inference.devopstoolkit.ai --timeout=300s)
 ok "CRDs are available"
 
-# ── Step 7: Install dot-inference-plane ──────────────────────────────────────
-info "Step 7: Installing dot-inference-plane"
+# ── Step 7: Load application image into kind ──────────────────────────────────
+info "Step 7: Loading application image into kind"
+APP_IMAGE="${APP_IMAGE:-dot-inference-plane:latest}"
+kind load docker-image "${APP_IMAGE}" --name "${CLUSTER_NAME}"
+ok "Image loaded"
+
+# ── Step 8: Install dot-inference-plane ──────────────────────────────────────
+info "Step 8: Installing dot-inference-plane"
 
 INGRESS_HOST="dot-ip.127.0.0.1.nip.io"
 
