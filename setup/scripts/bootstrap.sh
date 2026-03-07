@@ -23,8 +23,25 @@ fi
 
 kubectl cluster-info --context "kind-${CLUSTER_NAME}"
 
-# ── Step 2: Install Crossplane ──────────────────────────────────────────────
-info "Step 2: Installing Crossplane ${CROSSPLANE_VERSION}"
+# ── Step 2: Install NGINX Ingress Controller ──────────────────────────────
+info "Step 2: Installing NGINX Ingress Controller"
+if helm list -n ingress-nginx 2>/dev/null | grep -q ingress-nginx; then
+  ok "NGINX Ingress already installed, skipping"
+else
+  helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx || true
+  helm repo update
+  helm install ingress-nginx ingress-nginx/ingress-nginx \
+    --namespace ingress-nginx \
+    --create-namespace \
+    --set controller.hostPort.enabled=true \
+    --set controller.service.type=NodePort \
+    --set controller.watchIngressWithoutClass=true \
+    --wait --timeout 120s
+  ok "NGINX Ingress installed"
+fi
+
+# ── Step 3: Install Crossplane ──────────────────────────────────────────────
+info "Step 3: Installing Crossplane ${CROSSPLANE_VERSION}"
 if helm list -n crossplane-system 2>/dev/null | grep -q crossplane; then
   ok "Crossplane already installed, skipping"
 else
@@ -38,16 +55,16 @@ else
   ok "Crossplane installed"
 fi
 
-# ── Step 3: Wait for Crossplane ─────────────────────────────────────────────
-info "Step 3: Waiting for Crossplane to be ready"
+# ── Step 4: Wait for Crossplane ─────────────────────────────────────────────
+info "Step 4: Waiting for Crossplane to be ready"
 kubectl wait deployment/crossplane \
   -n crossplane-system \
   --for=condition=Available \
   --timeout=120s
 ok "Crossplane is ready"
 
-# ── Step 4: Apply Configuration CRs ─────────────────────────────────────────
-info "Step 4: Applying Crossplane Configuration packages"
+# ── Step 5: Apply Configuration CRs ─────────────────────────────────────────
+info "Step 5: Applying Crossplane Configuration packages"
 kubectl apply -f - <<'EOF'
 apiVersion: pkg.crossplane.io/v1
 kind: Configuration
@@ -67,8 +84,8 @@ spec:
 EOF
 ok "Configurations applied"
 
-# ── Step 5: Wait for CRDs ───────────────────────────────────────────────────
-info "Step 5: Waiting for CRDs to become available"
+# ── Step 6: Wait for CRDs ───────────────────────────────────────────────────
+info "Step 6: Waiting for CRDs to become available"
 echo "  Waiting for clusters.devopstoolkit.ai..."
 kubectl wait --for=condition=Established \
   crd/clusters.devopstoolkit.ai \
@@ -86,13 +103,17 @@ kubectl wait --for=condition=Established \
    kubectl wait --for=condition=Established crd/llminferences.inference.devopstoolkit.ai --timeout=300s)
 ok "CRDs are available"
 
-# ── Step 6: Install dot-inference-plane ──────────────────────────────────────
-info "Step 6: Installing dot-inference-plane"
+# ── Step 7: Install dot-inference-plane ──────────────────────────────────────
+info "Step 7: Installing dot-inference-plane"
+
+INGRESS_HOST="dot-ip.127.0.0.1.nip.io"
 
 HELM_ARGS=(
   dot-inference-plane "${DOT_IP_CHART}"
   --namespace "${DOT_IP_NAMESPACE}"
   --create-namespace
+  --set ingress.enabled=true
+  --set "ingress.host=${INGRESS_HOST}"
   --wait --timeout 120s
 )
 
@@ -115,8 +136,8 @@ echo ""
 echo "  Admin token:"
 echo "    kubectl get secret admin-token -n ${DOT_IP_NAMESPACE} -o jsonpath='{.data.token}' | base64 -d; echo"
 echo ""
-echo "  Port-forward:"
-echo "    kubectl port-forward svc/dot-inference-plane -n ${DOT_IP_NAMESPACE} 8080:80"
+echo "  Application URL:"
+echo "    http://${INGRESS_HOST}"
 echo ""
 echo "  Test:"
-echo "    curl http://localhost:8080/healthz"
+echo "    curl http://${INGRESS_HOST}/healthz"

@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"embed"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -10,11 +12,15 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/vfarcic/dot-inference-plane/api/internal/catalog"
 	"github.com/vfarcic/dot-inference-plane/api/internal/config"
 	"github.com/vfarcic/dot-inference-plane/api/internal/handler"
 	"github.com/vfarcic/dot-inference-plane/api/internal/k8s"
 	"github.com/vfarcic/dot-inference-plane/api/internal/middleware"
 )
+
+//go:embed dist/*
+var uiAssets embed.FS
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
@@ -43,14 +49,30 @@ func main() {
 	// Set up handlers
 	health := handler.NewHealth(k8sClient)
 
-	// Build router
+	catalogStore := catalog.NewStore(cfg.CatalogFilePath)
+	catalogHandler := handler.NewCatalog(catalogStore)
+
+	// API sub-mux (auth-protected)
+	apiMux := http.NewServeMux()
+	apiMux.HandleFunc("GET /api/v1/catalog", catalogHandler.List)
+
+	// UI assets
+	uiFS, err := fs.Sub(uiAssets, "dist")
+	if err != nil {
+		slog.Error("failed to create UI filesystem", "error", err)
+		os.Exit(1)
+	}
+	uiHandler := handler.NewUI(uiFS)
+
+	// Main mux: health endpoints (no auth), API (auth), UI (no auth)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health.Liveness)
 	mux.HandleFunc("GET /readyz", health.Readiness)
+	mux.Handle("/api/", middleware.Auth(tokenProvider)(apiMux))
+	mux.Handle("/", uiHandler)
 
-	// Apply middleware stack: logging -> auth -> router
-	authMiddleware := middleware.Auth(tokenProvider, "/healthz", "/readyz")
-	stack := middleware.Logging(authMiddleware(mux))
+	// Apply logging middleware to everything
+	stack := middleware.Logging(mux)
 
 	srv := &http.Server{
 		Addr:         cfg.Addr(),

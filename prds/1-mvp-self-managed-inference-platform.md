@@ -84,6 +84,7 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [x] Set up HTTP router with health endpoints (`/healthz`, `/readyz`)
 - [x] Implement K8s client initialization (in-cluster and out-of-cluster for dev)
 - [x] Add token-based auth middleware (reads admin token from K8s Secret)
+- [x] Docs: architecture overview, project structure (`docs/architecture.md`)
 - [x] Verify: `go run` starts server, health endpoints respond, K8s client connects
 
 ### Milestone 2: Setup Container (Local/kind) + Helm Chart + App Dockerfile
@@ -91,18 +92,20 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [x] Minimal Helm chart: Deployment, Service, ServiceAccount, ClusterRole/Binding (RBAC for Crossplane CRs), Secret (admin token)
 - [x] `values.yaml` with sensible defaults
 - [x] Setup container Dockerfile with tools: `kind`, `kubectl`, `helm`, `crossplane` CLI
-- [x] `bootstrap.sh`: create kind cluster → install Crossplane → `kubectl apply` crossplane-kubernetes Configuration (`xpkg.upbound.io/devops-toolkit/dot-kubernetes`) → `kubectl apply` crossplane-inference Configuration (`xpkg.upbound.io/devops-toolkit/dot-inference`) → wait for CRDs → install dot-ip via Helm → output URL + admin token
-- [ ] Verify: `docker run` produces kind cluster with Crossplane, XRDs/CRDs exist, dot-ip running, health endpoints respond
+- [x] `bootstrap.sh`: create kind cluster → install NGINX Ingress → install Crossplane → apply Configurations → wait for CRDs → install dot-ip via Helm with Ingress (nip.io) → output URL + admin token
+- [x] Docs: quickstart guide, development setup (`docs/quickstart.md`, `docs/development.md`)
+- [x] Verify: `make bootstrap` produces kind cluster with Crossplane, XRDs/CRDs exist, dot-ip running, accessible via `http://dot-ip.127.0.0.1.nip.io`
 
 ### Milestone 3: Model Catalog (API + UI Foundation)
-- [ ] Initialize React + Vite + TypeScript project with shadcn/ui
-- [ ] Login page (admin token authentication)
-- [ ] Layout shell (sidebar/nav)
-- [ ] `catalog/models.yaml` with ~20 curated models (Qwen, Llama, Mistral, DeepSeek, BAAI embeddings, etc.) with recommended GPU configs, metadata (params, license, use case)
-- [ ] `GET /api/v1/catalog` — serves catalog from embedded YAML
-- [ ] Catalog UI page (browse, search/filter, model detail with GPU recommendations) — browse-only, deploy button added in M5
-- [ ] Update multi-stage Dockerfile to include UI build (node → Go with embedded UI → distroless)
-- [ ] Update Helm chart with catalog ConfigMap
+- [x] Initialize React + Vite + TypeScript project with shadcn/ui
+- [x] Login page (admin token authentication)
+- [x] Layout shell (sidebar/nav)
+- [x] `catalog/models.yaml` with ~20 curated models (Qwen, Llama, Mistral, DeepSeek, BAAI embeddings, etc.) with recommended GPU configs, metadata (params, license, use case)
+- [x] `GET /api/v1/catalog` — serves catalog from embedded YAML
+- [x] Catalog UI page (browse, search/filter, model detail with GPU recommendations) — browse-only, deploy button added in M5
+- [x] Update multi-stage Dockerfile to include UI build (node → Go with embedded UI → distroless)
+- [x] Update Helm chart with catalog ConfigMap + Ingress
+- [ ] Docs: model catalog usage, customization (`docs/catalog.md`)
 - [ ] Verify: rebuild image, re-run setup container, login, browse catalog in browser
 
 ### Milestone 4: Cluster Management (API + UI + SSE)
@@ -113,6 +116,7 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] `GET /api/v1/events` — SSE stream via K8s informers/watchers (cluster events)
 - [ ] Clusters UI page (create form, list with real-time status via SSE, detail view, delete)
 - [ ] Update chart RBAC for Cluster CRs
+- [ ] Docs: cluster management API reference and UI guide (`docs/clusters.md`)
 - [ ] Verify: create cluster via UI → XR created → MRs created (failed/pending without cloud) → status visible via SSE → delete works
 
 ### Milestone 5: Model Deployment (API + UI)
@@ -125,6 +129,7 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] Add deploy button to catalog page (wires into model deployment API)
 - [ ] OpenAI API endpoint display on model detail (URL + usage example)
 - [ ] Update chart RBAC for LLMInference CRs
+- [ ] Docs: model deployment API reference and UI guide (`docs/models.md`)
 - [ ] Verify: deploy model from catalog → XR/MRs created → status visible → endpoint URL displayed → delete works
 
 ### Milestone 6: Provider Management (API + UI)
@@ -135,18 +140,24 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] Extend SSE for provider events
 - [ ] Providers UI page (connect, list, delete cloud providers)
 - [ ] Update chart RBAC for ProviderConfig CRs
+- [ ] Docs: provider connection guide — AWS, GCP, Azure (`docs/providers.md`)
 - [ ] Verify: connect provider with real creds → ProviderConfig healthy → previously-created clusters/models start reconciling
 
 ### Milestone 7: Dashboard & Polish
 - [ ] Dashboard page (overview of providers, clusters, models with counts and status summary)
 - [ ] Full end-to-end flow validation: login → connect provider → create cluster → deploy model from catalog → see endpoint
 - [ ] UI polish: error states, loading states, empty states, responsive layout
+- [ ] Docs: dashboard overview, full end-to-end walkthrough (`docs/walkthrough.md`)
 
-### Milestone 8: Setup Container — Cloud Mode
-- [ ] Add cloud CLIs to setup container image (`aws`, `gcloud`, `az`)
-- [ ] Detect mounted kubeconfig → skip kind creation, use existing cluster
-- [ ] Production mode bootstrap: install Crossplane + configurations + dot-ip on existing cluster
-- [ ] Verify: `docker run` against real cloud K8s cluster produces working platform
+### Milestone 8: Image Publishing & User-Facing Setup
+- [ ] Publish app and setup images to ghcr.io
+- [ ] GitHub Actions workflow for image builds on tag/release
+- [ ] User-facing `docker run` command pulls published images, creates KinD cluster with everything
+- [ ] Guided setup: users select target environment (KinD for dev/demos, existing cluster for production)
+- [ ] Add cloud CLIs to setup container image (`aws`, `gcloud`, `az`) for production mode
+- [ ] Detect mounted kubeconfig → skip KinD creation, use existing cluster
+- [ ] Docs: cloud mode setup, production deployment guide (`docs/production.md`)
+- [ ] Verify: `docker run ghcr.io/.../dot-ip-setup` produces working platform without cloning repo
 
 ### Milestone 9: Tests & CI
 - [ ] Unit tests for CR translation logic (cluster input → Cluster XR, model input → LLMInference XR, provider input → ProviderConfig)
@@ -154,6 +165,7 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] Integration tests against kind cluster with CRDs installed (no real cloud resources)
 - [ ] React component tests with React Testing Library
 - [ ] GitHub Actions CI: lint, test (Go + UI), build Docker images
+- [ ] Docs: contributing guide, testing instructions (`docs/contributing.md`)
 - [ ] Verify: all tests pass, CI pipeline is green
 
 ---
@@ -261,35 +273,34 @@ User: { model: "Qwen/Qwen2.5-1.5B-Instruct", cluster: "my-cluster", gpuCount: 1 
 dot-inference-plane/
 ├── setup/                        # Setup container
 │   ├── Dockerfile
-│   ├── scripts/
-│   │   ├── bootstrap.sh
-│   │   ├── install-crossplane.sh
-│   │   ├── install-providers.sh
-│   │   ├── install-compositions.sh
-│   │   └── install-dot-ip.sh
+│   ├── scripts/bootstrap.sh
 │   └── kind-config.yaml
 ├── api/                          # Go API server
 │   ├── cmd/server/main.go
 │   ├── internal/
-│   │   ├── handler/              # providers, clusters, models, catalog, events, health
+│   │   ├── handler/              # catalog, health, ui
 │   │   ├── middleware/           # auth, logging
+│   │   ├── catalog/              # embedded model catalog store
 │   │   ├── k8s/                  # client, CR operations, watcher
 │   │   ├── types/                # domain types
 │   │   └── config/
 │   └── go.mod
 ├── ui/                           # React SPA
 │   ├── src/
-│   │   ├── components/           # providers/, clusters/, models/, catalog/, layout/
-│   │   ├── hooks/                # useSSE, useAPI
-│   │   ├── pages/
-│   │   └── api/
+│   │   ├── components/           # catalog/, layout/, ui/ (shadcn)
+│   │   ├── hooks/                # useAuth, useCatalog
+│   │   ├── pages/                # LoginPage, CatalogPage, CatalogDetailPage
+│   │   ├── api/                  # fetch client
+│   │   └── types/                # TS types
 │   ├── package.json
 │   └── vite.config.ts
 ├── chart/                        # Helm chart
 │   └── dot-inference-plane/
-├── catalog/models.yaml
+├── docs/                         # Documentation (detailed guides)
+├── catalog/models.yaml           # Curated model catalog
 ├── Dockerfile                    # Multi-stage: UI → Go → distroless
-└── Makefile
+├── Makefile
+└── README.md                     # Minimal — links to docs/
 ```
 
 ## Risks and Mitigations

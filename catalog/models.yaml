@@ -1,0 +1,311 @@
+models:
+  # ── Chat / General ──────────────────────────────────────────────────────────
+  - id: qwen3-0.6b
+    name: Qwen 3 0.6B
+    provider: Alibaba
+    category: chat
+    params: "0.6B"
+    license: Apache-2.0
+    useCase: Lightweight chat, edge deployment
+    gpuConfigs:
+      - gpu: "T4"
+        vram: "16GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: qwen3-1.7b
+    name: Qwen 3 1.7B
+    provider: Alibaba
+    category: chat
+    params: "1.7B"
+    license: Apache-2.0
+    useCase: Fast chat and instruction following
+    gpuConfigs:
+      - gpu: "T4"
+        vram: "16GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: qwen3-4b
+    name: Qwen 3 4B
+    provider: Alibaba
+    category: chat
+    params: "4B"
+    license: Apache-2.0
+    useCase: Balanced chat, summarization, Q&A
+    gpuConfigs:
+      - gpu: "T4"
+        vram: "16GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "L4"
+        vram: "24GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: qwen3-8b
+    name: Qwen 3 8B
+    provider: Alibaba
+    category: chat
+    params: "8B"
+    license: Apache-2.0
+    useCase: High-quality chat, reasoning, tool use
+    gpuConfigs:
+      - gpu: "L4"
+        vram: "24GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A10G"
+        vram: "24GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: qwen3-14b
+    name: Qwen 3 14B
+    provider: Alibaba
+    category: chat
+    params: "14B"
+    license: Apache-2.0
+    useCase: Complex reasoning, multilingual, agentic tasks
+    gpuConfigs:
+      - gpu: "A10G"
+        vram: "24GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A100"
+        vram: "40GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: qwen3-32b
+    name: Qwen 3 32B
+    provider: Alibaba
+    category: chat
+    params: "32B"
+    license: Apache-2.0
+    useCase: Advanced reasoning, long context, complex tasks
+    gpuConfigs:
+      - gpu: "A100"
+        vram: "40GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A100"
+        vram: "80GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: llama-3.3-70b
+    name: Llama 3.3 70B
+    provider: Meta
+    category: chat
+    params: "70B"
+    license: Llama 3.3
+    useCase: State-of-the-art open chat, coding, reasoning
+    gpuConfigs:
+      - gpu: "A100"
+        vram: "80GB"
+        count: 2
+        quantization: "int8"
+      - gpu: "H100"
+        vram: "80GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: llama-3.1-8b
+    name: Llama 3.1 8B
+    provider: Meta
+    category: chat
+    params: "8B"
+    license: Llama 3.1
+    useCase: Efficient chat and instruction following
+    gpuConfigs:
+      - gpu: "T4"
+        vram: "16GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "L4"
+        vram: "24GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: mistral-7b-v0.3
+    name: Mistral 7B v0.3
+    provider: Mistral AI
+    category: chat
+    params: "7B"
+    license: Apache-2.0
+    useCase: General-purpose chat, function calling
+    gpuConfigs:
+      - gpu: "T4"
+        vram: "16GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "L4"
+        vram: "24GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: mistral-small-24b
+    name: Mistral Small 24B
+    provider: Mistral AI
+    category: chat
+    params: "24B"
+    license: Apache-2.0
+    useCase: High-quality chat with strong reasoning
+    gpuConfigs:
+      - gpu: "A10G"
+        vram: "24GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A100"
+        vram: "40GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: deepseek-r1-distill-qwen-7b
+    name: DeepSeek R1 Distill Qwen 7B
+    provider: DeepSeek
+    category: chat
+    params: "7B"
+    license: MIT
+    useCase: Reasoning-focused chat with chain-of-thought
+    gpuConfigs:
+      - gpu: "T4"
+        vram: "16GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "L4"
+        vram: "24GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: deepseek-r1-distill-qwen-14b
+    name: DeepSeek R1 Distill Qwen 14B
+    provider: DeepSeek
+    category: chat
+    params: "14B"
+    license: MIT
+    useCase: Advanced reasoning with deep thinking
+    gpuConfigs:
+      - gpu: "A10G"
+        vram: "24GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A100"
+        vram: "40GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: deepseek-r1-distill-llama-70b
+    name: DeepSeek R1 Distill Llama 70B
+    provider: DeepSeek
+    category: chat
+    params: "70B"
+    license: MIT
+    useCase: Top-tier reasoning, math, complex analysis
+    gpuConfigs:
+      - gpu: "A100"
+        vram: "80GB"
+        count: 2
+        quantization: "int8"
+      - gpu: "H100"
+        vram: "80GB"
+        count: 1
+        quantization: "fp16"
+
+  # ── Code ────────────────────────────────────────────────────────────────────
+  - id: qwen3-coder-8b
+    name: Qwen 3 Coder 8B
+    provider: Alibaba
+    category: code
+    params: "8B"
+    license: Apache-2.0
+    useCase: Code generation, completion, review
+    gpuConfigs:
+      - gpu: "L4"
+        vram: "24GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A10G"
+        vram: "24GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: codellama-13b
+    name: Code Llama 13B
+    provider: Meta
+    category: code
+    params: "13B"
+    license: Llama 2
+    useCase: Code completion, infilling, instruction
+    gpuConfigs:
+      - gpu: "A10G"
+        vram: "24GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A100"
+        vram: "40GB"
+        count: 1
+        quantization: "fp16"
+
+  # ── Embedding ───────────────────────────────────────────────────────────────
+  - id: bge-large-en-v1.5
+    name: BGE Large EN v1.5
+    provider: BAAI
+    category: embedding
+    params: "335M"
+    license: MIT
+    useCase: Text embeddings for RAG, semantic search
+    gpuConfigs:
+      - gpu: "T4"
+        vram: "16GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: bge-m3
+    name: BGE M3
+    provider: BAAI
+    category: embedding
+    params: "568M"
+    license: MIT
+    useCase: Multilingual embeddings, dense + sparse retrieval
+    gpuConfigs:
+      - gpu: "T4"
+        vram: "16GB"
+        count: 1
+        quantization: "fp16"
+
+  # ── Vision ──────────────────────────────────────────────────────────────────
+  - id: qwen2.5-vl-7b
+    name: Qwen 2.5 VL 7B
+    provider: Alibaba
+    category: vision
+    params: "7B"
+    license: Apache-2.0
+    useCase: Image understanding, visual Q&A, OCR
+    gpuConfigs:
+      - gpu: "L4"
+        vram: "24GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A10G"
+        vram: "24GB"
+        count: 1
+        quantization: "fp16"
+
+  - id: llava-v1.6-mistral-7b
+    name: LLaVA v1.6 Mistral 7B
+    provider: LLaVA
+    category: vision
+    params: "7B"
+    license: Apache-2.0
+    useCase: Visual chat, image reasoning, multimodal tasks
+    gpuConfigs:
+      - gpu: "L4"
+        vram: "24GB"
+        count: 1
+        quantization: "int8"
+      - gpu: "A10G"
+        vram: "24GB"
+        count: 1
+        quantization: "fp16"

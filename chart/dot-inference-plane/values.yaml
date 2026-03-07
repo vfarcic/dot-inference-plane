@@ -41,6 +41,17 @@ resources:
     cpu: 200m
     memory: 128Mi
 
+ingress:
+  enabled: false
+  className: nginx
+  host: ""
+  annotations: {}
+
+catalog:
+  # If set, overrides the embedded model catalog with custom models.
+  # Provide YAML content for models.yaml here.
+  customModels: ""
+
 nodeSelector: {}
 tolerations: []
 affinity: {}

@@ -47,20 +47,9 @@ func (tp *TokenProvider) Token(ctx context.Context) string {
 }
 
 // Auth returns middleware that validates a Bearer token on every request.
-// Requests to paths listed in skipPaths bypass authentication.
-func Auth(tp *TokenProvider, skipPaths ...string) func(http.Handler) http.Handler {
-	skip := make(map[string]struct{}, len(skipPaths))
-	for _, p := range skipPaths {
-		skip[p] = struct{}{}
-	}
-
+func Auth(tp *TokenProvider) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if _, ok := skip[r.URL.Path]; ok {
-				next.ServeHTTP(w, r)
-				return
-			}
-
 			header := r.Header.Get("Authorization")
 			if header == "" || !strings.HasPrefix(header, "Bearer ") {
 				http.Error(w, `{"error":"missing or invalid authorization header"}`, http.StatusUnauthorized)

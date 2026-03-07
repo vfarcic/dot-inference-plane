@@ -46,6 +46,16 @@ spec:
               value: {{ .Values.auth.secretName | quote }}
             - name: ADMIN_TOKEN_SECRET_KEY
               value: {{ .Values.auth.secretKey | quote }}
+            {{- if .Values.catalog.customModels }}
+            - name: CATALOG_FILE_PATH
+              value: /etc/dot-ip/catalog/models.yaml
+            {{- end }}
+          {{- if .Values.catalog.customModels }}
+          volumeMounts:
+            - name: catalog
+              mountPath: /etc/dot-ip/catalog
+              readOnly: true
+          {{- end }}
           livenessProbe:
             httpGet:
               path: {{ .Values.probes.liveness.path }}
@@ -62,6 +72,12 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+      {{- if .Values.catalog.customModels }}
+      volumes:
+        - name: catalog
+          configMap:
+            name: {{ include "dot-inference-plane.fullname" . }}-catalog
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

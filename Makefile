@@ -4,7 +4,7 @@ TAG         ?= latest
 CHART_DIR   := chart/dot-inference-plane
 CLUSTER_NAME ?= dot-ip
 
-.PHONY: build-app build-setup helm-lint helm-template bootstrap
+.PHONY: build-app build-setup helm-lint helm-template bootstrap dev-ui build-ui
 
 build-app:
 	docker build -t $(APP_IMAGE):$(TAG) .
@@ -17,6 +17,12 @@ helm-lint:
 
 helm-template:
 	helm template dot-inference-plane $(CHART_DIR)
+
+dev-ui:
+	cd ui && npm run dev
+
+build-ui:
+	cd ui && npm ci && npm run build
 
 bootstrap: build-app build-setup
 	docker run --rm \
