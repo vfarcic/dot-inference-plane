@@ -157,10 +157,16 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] Docs: dashboard overview, full end-to-end walkthrough (`docs/walkthrough.md`)
 
 ### Milestone 8: Competitive Analysis & UX Improvements
-- [ ] Explore baseten.co end-to-end: model deployment flow, dashboard UX, autoscaling controls, metrics display, pricing model
-- [ ] Explore Replicate, Modal, Together AI, Fireworks AI — compare onboarding, deploy-to-endpoint time, model catalog UX, monitoring
-- [ ] Document findings: what they do well, what's missing, ideas we should adopt
-- [ ] Identify concrete UX improvements for dot-ip based on findings (create follow-up tasks or a new PRD)
+- [x] Explore baseten.co end-to-end: model deployment flow, dashboard UX, autoscaling controls, metrics display, pricing model
+- [x] Explore Replicate, Modal, Together AI, Fireworks AI — compare onboarding, deploy-to-endpoint time, model catalog UX, monitoring
+- [x] Document findings in `docs/competitive-analysis.md`: what they do well, what's missing, ideas to adopt
+- [ ] Better API error messages: parse JSON error bodies in `apiFetch` instead of generic status codes
+- [ ] Skeleton loaders: replace "Loading..." text with skeleton components on all list and detail pages
+- [ ] Rich empty states: icon + description + action button on Clusters, Models, Providers pages
+- [ ] Copy-to-clipboard button on model endpoint URL and curl snippet
+- [ ] Styled confirmation dialogs: replace `window.confirm()` with AlertDialog component
+- [ ] Structured spec display: replace raw JSON on detail pages with key-value SpecTable component
+- [ ] DynamicForm tooltip descriptions: show field descriptions as tooltip icons instead of inline text
 
 ### Milestone 9: Image Publishing & User-Facing Setup
 
