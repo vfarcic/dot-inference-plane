@@ -39,6 +39,14 @@ export default function AppLayout() {
                 Catalog
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                isActive={location.pathname.startsWith('/clusters')}
+                onClick={() => navigate('/clusters')}
+              >
+                Clusters
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter className="p-4">

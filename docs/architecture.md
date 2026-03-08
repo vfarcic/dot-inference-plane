@@ -42,8 +42,6 @@ dot-inference-plane (dot-ip) is a self-managed inference-as-a-service platform t
 
 **Embedded UI** — The React SPA is built at Docker image build time and embedded into the Go binary via `//go:embed`. A single binary serves both API and UI.
 
-**Embedded catalog** — The model catalog (`catalog/models.yaml`) is embedded into the Go binary via `//go:embed`. It can be overridden at runtime via a ConfigMap.
-
 **Auth model** — Bearer token authentication. The token is stored in a Kubernetes Secret and read dynamically (supports rotation without restart). Auth wraps only `/api/` routes; health endpoints and the UI are public.
 
 ## Request Flow

@@ -23,6 +23,12 @@ fi
 
 kubectl cluster-info --context "kind-${CLUSTER_NAME}"
 
+# Export kubeconfig to host if output path is provided
+if [ -n "${KUBECONFIG_OUTPUT:-}" ]; then
+  kind get kubeconfig --name "${CLUSTER_NAME}" > "${KUBECONFIG_OUTPUT}"
+  ok "Kubeconfig written to ${KUBECONFIG_OUTPUT}"
+fi
+
 # ── Step 2: Install NGINX Ingress Controller ──────────────────────────────
 info "Step 2: Installing NGINX Ingress Controller"
 if helm list -n ingress-nginx 2>/dev/null | grep -q ingress-nginx; then
@@ -63,8 +69,49 @@ kubectl wait deployment/crossplane \
   --timeout=120s
 ok "Crossplane is ready"
 
-# ── Step 5: Apply Configuration CRs ─────────────────────────────────────────
-info "Step 5: Applying Crossplane Configuration packages"
+# ── Step 5: Install Kubernetes and Helm providers ────────────────────────────
+info "Step 5: Installing Crossplane Kubernetes and Helm providers"
+kubectl apply -f /setup/providers/provider-kubernetes-incluster.yaml
+kubectl apply -f /setup/providers/provider-helm-incluster.yaml
+
+echo "  Waiting for provider-kubernetes to become healthy..."
+kubectl wait provider/crossplane-provider-kubernetes \
+  --for=condition=Healthy --timeout=300s 2>/dev/null || \
+  (until kubectl get provider crossplane-provider-kubernetes &>/dev/null; do sleep 5; done && \
+   kubectl wait provider/crossplane-provider-kubernetes --for=condition=Healthy --timeout=300s)
+
+echo "  Waiting for provider-helm to become healthy..."
+kubectl wait provider/crossplane-provider-helm \
+  --for=condition=Healthy --timeout=300s 2>/dev/null || \
+  (until kubectl get provider crossplane-provider-helm &>/dev/null; do sleep 5; done && \
+   kubectl wait provider/crossplane-provider-helm --for=condition=Healthy --timeout=300s)
+ok "Providers installed"
+
+# ── Step 5b: Create default ProviderConfigs ────────────────────────────────
+info "Step 5b: Creating default ProviderConfigs for Kubernetes and Helm"
+kubectl apply -f - <<'EOF'
+apiVersion: kubernetes.crossplane.io/v1alpha1
+kind: ProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    source: InjectedIdentity
+EOF
+
+kubectl apply -f - <<'EOF'
+apiVersion: helm.crossplane.io/v1beta1
+kind: ProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    source: InjectedIdentity
+EOF
+ok "Default ProviderConfigs created"
+
+# ── Step 6: Apply Configuration CRs ─────────────────────────────────────────
+info "Step 6: Applying Crossplane Configuration packages"
 kubectl apply -f - <<'EOF'
 apiVersion: pkg.crossplane.io/v1
 kind: Configuration
@@ -84,8 +131,8 @@ spec:
 EOF
 ok "Configurations applied"
 
-# ── Step 6: Wait for CRDs ───────────────────────────────────────────────────
-info "Step 6: Waiting for CRDs to become available"
+# ── Step 7: Wait for CRDs ───────────────────────────────────────────────────
+info "Step 7: Waiting for CRDs to become available"
 echo "  Waiting for clusters.devopstoolkit.ai..."
 kubectl wait --for=condition=Established \
   crd/clusters.devopstoolkit.ai \
@@ -103,14 +150,14 @@ kubectl wait --for=condition=Established \
    kubectl wait --for=condition=Established crd/llminferences.inference.devopstoolkit.ai --timeout=300s)
 ok "CRDs are available"
 
-# ── Step 7: Load application image into kind ──────────────────────────────────
-info "Step 7: Loading application image into kind"
+# ── Step 8: Load application image into kind ──────────────────────────────────
+info "Step 8: Loading application image into kind"
 APP_IMAGE="${APP_IMAGE:-dot-inference-plane:latest}"
 kind load docker-image "${APP_IMAGE}" --name "${CLUSTER_NAME}"
 ok "Image loaded"
 
-# ── Step 8: Install dot-inference-plane ──────────────────────────────────────
-info "Step 8: Installing dot-inference-plane"
+# ── Step 9: Install dot-inference-plane ──────────────────────────────────────
+info "Step 9: Installing dot-inference-plane"
 
 INGRESS_HOST="dot-ip.127.0.0.1.nip.io"
 

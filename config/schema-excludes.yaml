@@ -1,0 +1,10 @@
+clusters.devopstoolkit.ai:
+  - parameters.version
+  - parameters.apps.crossplane
+  - parameters.apps.argocd
+  - parameters.apps.openfunction
+  - parameters.apps.dapr
+  - parameters.apps.traefik
+  - parameters.apps.prometheus
+  - parameters.apps.externalSecrets
+  - parameters.creds

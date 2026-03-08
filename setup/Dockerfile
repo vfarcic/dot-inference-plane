@@ -35,6 +35,7 @@ RUN curl -fsSL "https://get.helm.sh/helm-v${HELM_VERSION}-linux-${TARGETARCH}.ta
     | tar xz -C /usr/local/bin --strip-components=1 "linux-${TARGETARCH}/helm"
 
 COPY kind-config.yaml /setup/kind-config.yaml
+COPY providers/ /setup/providers/
 COPY scripts/bootstrap.sh /setup/scripts/bootstrap.sh
 RUN chmod +x /setup/scripts/bootstrap.sh
 

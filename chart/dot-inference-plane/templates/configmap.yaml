@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "dot-inference-plane.fullname" . }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "dot-inference-plane.labels" . | nindent 4 }}
+data:
+  schema-excludes.yaml: |
+    {{- .Values.schemaExcludes | toYaml | nindent 4 }}

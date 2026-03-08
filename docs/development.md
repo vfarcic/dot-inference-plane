@@ -12,7 +12,6 @@
 ```
 api/          Go API server
 ui/           React SPA (Vite + TypeScript + Tailwind + shadcn)
-catalog/      Model catalog source data
 chart/        Helm chart
 setup/        Setup container for bootstrapping
 ```

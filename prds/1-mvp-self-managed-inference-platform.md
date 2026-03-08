@@ -104,21 +104,35 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [x] Catalog UI page (browse, server-side search with debounce, sort buttons, pipeline_tag filter, pagination, model detail with tags) — browse-only, deploy button added in M5
 - [x] Update multi-stage Dockerfile to include UI build (node → Go with embedded UI → distroless)
 - [x] Update Helm chart with Ingress
-- [ ] Docs: model catalog usage (`docs/catalog.md`)
 - [x] Verify: rebuild image, load into KinD, login, browse catalog, search for models (e.g., Kimi), verify detail page
 
 ### Milestone 4: Cluster Management (API + UI + SSE)
-- [ ] `POST /api/v1/clusters` — translate input to `devopstoolkit.ai/v2 Cluster` XR with compositionSelector and auto-enabled apps (vllm, nvidia, keda, prometheus, envoyGateway)
-- [ ] `GET /api/v1/clusters` — list clusters with live status from CR conditions, including GPU type and available VRAM per node
-- [ ] `GET /api/v1/clusters/{name}` — cluster details (provider, GPU config, node status, available GPU resources)
-- [ ] `DELETE /api/v1/clusters/{name}` — delete Cluster CR
-- [ ] `GET /api/v1/events` — SSE stream via K8s informers/watchers (cluster events)
-- [ ] Clusters UI page (create form, list with real-time status via SSE, detail view, delete)
-- [ ] Update chart RBAC for Cluster CRs
-- [ ] Docs: cluster management API reference and UI guide (`docs/clusters.md`)
-- [ ] Verify: create cluster via UI → XR created → MRs created (failed/pending without cloud) → status visible via SSE → delete works
+- [x] `GET /api/v1/schemas/{group}/{version}/{resource}` — new endpoint that reads the CRD's OpenAPI v3 schema from the cluster and returns a normalized form descriptor (field names, types, enums, descriptions, required fields) for `.spec`
+- [x] `POST /api/v1/clusters` — accept a JSON body matching the CRD's `.spec` schema + `.metadata.name`; the API passes fields through to the `Cluster` CR as-is (no provider mapping or field translation)
+- [x] `GET /api/v1/clusters` — list clusters with live status from CR conditions
+- [x] `GET /api/v1/clusters/{namespace}/{name}` — cluster details (namespaced)
+- [x] `DELETE /api/v1/clusters/{namespace}/{name}` — delete Cluster CR (namespaced)
+- [x] `GET /api/v1/events` — SSE stream via K8s watchers (cluster events)
+- [x] Clusters UI create form — **dynamically generated** from the schema endpoint: text inputs for strings, selects for enums, toggles for booleans, nested sections for objects. Includes namespace dropdown, composition dropdown, and configurable field excludes via Helm `values.yaml`
+- [x] Clusters UI list page with real-time status via SSE, detail view, delete
+- [x] Update chart RBAC for Cluster CRs
+- [x] Docs: cluster management API reference and UI guide (`docs/clusters.md`)
+- [x] Verify: create cluster via UI → XR created → MRs created (failed/pending without cloud) → status visible via SSE → delete works
+- _Note: the same schema→form pattern will be reused for LLMInference in M6_
 
-### Milestone 5: Model Deployment (API + UI)
+### Milestone 5: Provider Management (API + UI)
+- [ ] `POST /api/v1/providers` — accept cloud type (aws/gcp/azure) + credentials, create K8s Secret + cloud ProviderConfig CR
+- [ ] `GET /api/v1/providers` — list connected providers with connection status
+- [ ] `DELETE /api/v1/providers/{name}` — remove ProviderConfig + Secret
+- [ ] Credential validation on connect (AWS STS GetCallerIdentity, GCP IAM, Azure identity)
+- [ ] Extend SSE for provider events
+- [ ] Providers UI page (connect, list, delete cloud providers)
+- [ ] Update chart RBAC for ProviderConfig CRs and Secrets in crossplane-system
+- [ ] Docs: provider connection guide — AWS, GCP, Azure (`docs/providers.md`)
+- [ ] Verify: connect provider with real creds → ProviderConfig healthy → previously-created clusters start reconciling
+- _Note: default ProviderConfigs for in-cluster Kubernetes and Helm providers are created by the bootstrap script (InjectedIdentity). This milestone covers cloud provider ProviderConfigs that require user-supplied credentials._
+
+### Milestone 6: Model Deployment (API + UI)
 - [ ] `GET /api/v1/catalog/{id}` — fetch single model details from HF API (`/api/models/{id}`), including `safetensors.parameters` (param count by dtype), `safetensors.total`, `usedStorage`, and `config` (architecture)
 - [ ] Resource estimation logic: calculate minimum GPU VRAM from param count + dtype (e.g., BF16 = 2 bytes/param + ~20% overhead for KV cache). Use this to determine required GPU count and type
 - [ ] Deploy form: when user selects a model, fetch its HF details and prepopulate: container image (`vllm/vllm-openai`), resource requests (GPU count, memory), and tensor parallelism based on estimated VRAM requirements
@@ -134,17 +148,7 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - [ ] Update chart RBAC for LLMInference CRs
 - [ ] Docs: model deployment API reference and UI guide (`docs/models.md`)
 - [ ] Verify: deploy model from catalog → resource estimates shown → only capable clusters listed → XR/MRs created → status visible → endpoint URL displayed → delete works
-
-### Milestone 6: Provider Management (API + UI)
-- [ ] `POST /api/v1/providers` — accept cloud type + credentials, create K8s Secret + ProviderConfig CR
-- [ ] `GET /api/v1/providers` — list connected providers with connection status
-- [ ] `DELETE /api/v1/providers/{name}` — remove ProviderConfig + Secret
-- [ ] Credential validation on connect (AWS STS GetCallerIdentity, GCP IAM, Azure identity)
-- [ ] Extend SSE for provider events
-- [ ] Providers UI page (connect, list, delete cloud providers)
-- [ ] Update chart RBAC for ProviderConfig CRs
-- [ ] Docs: provider connection guide — AWS, GCP, Azure (`docs/providers.md`)
-- [ ] Verify: connect provider with real creds → ProviderConfig healthy → previously-created clusters/models start reconciling
+- _Note: the LLMInference create form also uses the schema endpoint (same dynamic form pattern from M4), with the addition of HF-based resource estimation prepopulation_
 
 ### Milestone 7: Dashboard & Polish
 - [ ] Dashboard page (overview of providers, clusters, models with counts and status summary)
@@ -242,14 +246,17 @@ The following features should each become their own PRD once the MVP is complete
 | DELETE | `/api/v1/providers/{name}` | Disconnect provider |
 | GET | `/api/v1/clusters` | List clusters with status |
 | POST | `/api/v1/clusters` | Create GPU cluster |
-| GET | `/api/v1/clusters/{name}` | Cluster details |
-| DELETE | `/api/v1/clusters/{name}` | Delete cluster |
+| GET | `/api/v1/clusters/{namespace}/{name}` | Cluster details |
+| DELETE | `/api/v1/clusters/{namespace}/{name}` | Delete cluster |
+| GET | `/api/v1/namespaces` | List available namespaces |
+| GET | `/api/v1/compositions/{group}/{version}/{kind}` | List Crossplane compositions |
 | GET | `/api/v1/models` | List deployed models |
 | POST | `/api/v1/models` | Deploy a model |
 | GET | `/api/v1/models/{name}` | Model details |
 | DELETE | `/api/v1/models/{name}` | Undeploy model |
 | GET | `/api/v1/catalog` | Search models from Hugging Face Hub |
 | GET | `/api/v1/catalog/{id}` | Model details from HF (includes safetensors param counts for resource estimation) |
+| GET | `/api/v1/schemas/{group}/{version}/{resource}` | CRD schema for dynamic form generation |
 | GET | `/api/v1/events` | SSE stream (status changes) |
 | GET | `/healthz` | Liveness |
 | GET | `/readyz` | Readiness |
@@ -264,10 +271,9 @@ User: { name: "my-aws", type: "aws", credentials: { accessKeyId: "...", secretAc
 
 **Cluster creation** (`POST /api/v1/clusters`):
 ```
-User: { provider: "gcp", nodeSize: "small", gpu: { nodeSize: "medium" } }
-  → Cluster CR: compositionSelector { provider: google, cluster: gke }
-    parameters.gpu.enabled: true
-    Auto-enabled apps: vllm, nvidia (AWS/Azure), keda, prometheus, envoyGateway
+User fills form from CRD schema: { name: "my-cluster", spec fields as defined by CRD }
+  → API creates Cluster CR with metadata.name + spec from form input
+  → No field translation — CRD schema is the source of truth
 ```
 
 **Model deployment** (`POST /api/v1/models`):

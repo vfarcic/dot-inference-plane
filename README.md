@@ -23,4 +23,3 @@ See the [docs/](docs/) directory:
 - [Quickstart](docs/quickstart.md) — get up and running
 - [Development](docs/development.md) — local dev setup
 - [Architecture](docs/architecture.md) — how it works
-- [Model Catalog](docs/catalog.md) — browsing and customizing models

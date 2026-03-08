@@ -17,6 +17,7 @@ import (
 	"github.com/vfarcic/dot-inference-plane/api/internal/handler"
 	"github.com/vfarcic/dot-inference-plane/api/internal/k8s"
 	"github.com/vfarcic/dot-inference-plane/api/internal/middleware"
+	"github.com/vfarcic/dot-inference-plane/api/internal/sse"
 )
 
 //go:embed dist/*
@@ -52,9 +53,41 @@ func main() {
 	hfClient := catalog.NewHFClient()
 	catalogHandler := handler.NewCatalog(hfClient)
 
+	schemaHandler := handler.NewSchema(k8sClient)
+	clusterHandler := handler.NewClusterHandler(k8sClient)
+
+	// SSE broadcaster
+	broadcaster := sse.NewBroadcaster()
+	eventsHandler := handler.NewEvents(broadcaster)
+
+	// Start cluster watcher goroutine
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		watchCh, err := k8sClient.WatchCR(ctx, "devopstoolkit.ai", "v2", "clusters")
+		if err != nil {
+			slog.Warn("failed to start cluster watcher, SSE events will not be available", "error", err)
+			return
+		}
+		slog.Info("cluster watcher started")
+		for event := range watchCh {
+			broadcaster.Publish("cluster", event)
+		}
+		slog.Info("cluster watcher stopped")
+	}()
+
 	// API sub-mux (auth-protected)
 	apiMux := http.NewServeMux()
 	apiMux.HandleFunc("GET /api/v1/catalog", catalogHandler.List)
+	apiMux.HandleFunc("GET /api/v1/schemas/{group}/{version}/{resource}", schemaHandler.Get)
+	apiMux.HandleFunc("GET /api/v1/namespaces", clusterHandler.Namespaces)
+	apiMux.HandleFunc("GET /api/v1/compositions/{group}/{version}/{kind}", clusterHandler.Compositions)
+	apiMux.HandleFunc("GET /api/v1/clusters", clusterHandler.List)
+	apiMux.HandleFunc("POST /api/v1/clusters", clusterHandler.Create)
+	apiMux.HandleFunc("GET /api/v1/clusters/{namespace}/{name}", clusterHandler.Get)
+	apiMux.HandleFunc("DELETE /api/v1/clusters/{namespace}/{name}", clusterHandler.Delete)
+	apiMux.HandleFunc("GET /api/v1/events", eventsHandler.Stream)
 
 	// UI assets
 	uiFS, err := fs.Sub(uiAssets, "dist")
@@ -83,9 +116,6 @@ func main() {
 	}
 
 	// Graceful shutdown
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
 	go func() {
 		slog.Info("server starting", "addr", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

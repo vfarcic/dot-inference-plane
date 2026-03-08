@@ -2,6 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from '@/pages/LoginPage';
 import CatalogPage from '@/pages/CatalogPage';
 import CatalogDetailPage from '@/pages/CatalogDetailPage';
+import ClustersPage from '@/pages/ClustersPage';
+import ClusterCreatePage from '@/pages/ClusterCreatePage';
+import ClusterDetailPage from '@/pages/ClusterDetailPage';
 import AppLayout from '@/components/layout/AppLayout';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -24,6 +27,9 @@ export default function App() {
         >
           <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/catalog/*" element={<CatalogDetailPage />} />
+          <Route path="/clusters" element={<ClustersPage />} />
+          <Route path="/clusters/new" element={<ClusterCreatePage />} />
+          <Route path="/clusters/:namespace/:name" element={<ClusterDetailPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/catalog" replace />} />
       </Routes>

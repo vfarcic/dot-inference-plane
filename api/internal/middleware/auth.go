@@ -47,16 +47,21 @@ func (tp *TokenProvider) Token(ctx context.Context) string {
 }
 
 // Auth returns middleware that validates a Bearer token on every request.
+// It checks the Authorization header first, then falls back to a ?token=
+// query parameter (needed for EventSource/SSE which can't set headers).
 func Auth(tp *TokenProvider) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var token string
 			header := r.Header.Get("Authorization")
-			if header == "" || !strings.HasPrefix(header, "Bearer ") {
+			if header != "" && strings.HasPrefix(header, "Bearer ") {
+				token = strings.TrimPrefix(header, "Bearer ")
+			} else if q := r.URL.Query().Get("token"); q != "" {
+				token = q
+			} else {
 				http.Error(w, `{"error":"missing or invalid authorization header"}`, http.StatusUnauthorized)
 				return
 			}
-
-			token := strings.TrimPrefix(header, "Bearer ")
 			expected := tp.Token(r.Context())
 
 			if expected == "" {

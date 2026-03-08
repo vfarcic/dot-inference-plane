@@ -25,10 +25,13 @@ build-ui:
 	cd ui && npm ci && npm run build
 
 bootstrap: build-app build-setup
+	@touch $(CURDIR)/kubeconfig.yaml
 	docker run --rm \
 		--network host \
 		-v /var/run/docker.sock:/var/run/docker.sock \
 		-v $(CURDIR)/$(CHART_DIR):/chart/dot-inference-plane \
+		-v $(CURDIR)/kubeconfig.yaml:/output/kubeconfig.yaml \
 		-e CLUSTER_NAME=$(CLUSTER_NAME) \
 		-e APP_IMAGE=$(APP_IMAGE):$(TAG) \
+		-e KUBECONFIG_OUTPUT=/output/kubeconfig.yaml \
 		$(SETUP_IMAGE):$(TAG)
