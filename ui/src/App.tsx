@@ -6,6 +6,9 @@ import ProvidersPage from '@/pages/ProvidersPage';
 import ClustersPage from '@/pages/ClustersPage';
 import ClusterCreatePage from '@/pages/ClusterCreatePage';
 import ClusterDetailPage from '@/pages/ClusterDetailPage';
+import ModelsPage from '@/pages/ModelsPage';
+import ModelDeployPage from '@/pages/ModelDeployPage';
+import ModelDetailPage from '@/pages/ModelDetailPage';
 import AppLayout from '@/components/layout/AppLayout';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -32,6 +35,9 @@ export default function App() {
           <Route path="/clusters" element={<ClustersPage />} />
           <Route path="/clusters/new" element={<ClusterCreatePage />} />
           <Route path="/clusters/:namespace/:name" element={<ClusterDetailPage />} />
+          <Route path="/models" element={<ModelsPage />} />
+          <Route path="/models/deploy/*" element={<ModelDeployPage />} />
+          <Route path="/models/:namespace/:name" element={<ModelDetailPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/catalog" replace />} />
       </Routes>

@@ -56,6 +56,7 @@ func main() {
 	schemaHandler := handler.NewSchema(k8sClient)
 	clusterHandler := handler.NewClusterHandler(k8sClient)
 	providerHandler := handler.NewProviderHandler(k8sClient)
+	modelHandler := handler.NewModelHandler(k8sClient)
 
 	// SSE broadcaster
 	broadcaster := sse.NewBroadcaster()
@@ -76,6 +77,20 @@ func main() {
 			broadcaster.Publish("cluster", event)
 		}
 		slog.Info("cluster watcher stopped")
+	}()
+
+	// Start model watcher goroutine
+	go func() {
+		watchCh, err := k8sClient.WatchCR(ctx, "inference.devopstoolkit.ai", "v1alpha1", "llminferences")
+		if err != nil {
+			slog.Warn("failed to start model watcher, SSE events will not be available", "error", err)
+			return
+		}
+		slog.Info("model watcher started")
+		for event := range watchCh {
+			broadcaster.Publish("model", event)
+		}
+		slog.Info("model watcher stopped")
 	}()
 
 	// Start provider watcher goroutines (one per cloud type)
@@ -107,6 +122,7 @@ func main() {
 	// API sub-mux (auth-protected)
 	apiMux := http.NewServeMux()
 	apiMux.HandleFunc("GET /api/v1/catalog", catalogHandler.List)
+	apiMux.HandleFunc("GET /api/v1/catalog/{id...}", catalogHandler.Get)
 	apiMux.HandleFunc("GET /api/v1/schemas/{group}/{version}/{resource}", schemaHandler.Get)
 	apiMux.HandleFunc("GET /api/v1/namespaces", clusterHandler.Namespaces)
 	apiMux.HandleFunc("GET /api/v1/compositions/{group}/{version}/{kind}", clusterHandler.Compositions)
@@ -117,6 +133,10 @@ func main() {
 	apiMux.HandleFunc("GET /api/v1/providers", providerHandler.List)
 	apiMux.HandleFunc("POST /api/v1/providers", providerHandler.Create)
 	apiMux.HandleFunc("DELETE /api/v1/providers/{name}", providerHandler.Delete)
+	apiMux.HandleFunc("GET /api/v1/models", modelHandler.List)
+	apiMux.HandleFunc("POST /api/v1/models", modelHandler.Create)
+	apiMux.HandleFunc("GET /api/v1/models/{namespace}/{name}", modelHandler.Get)
+	apiMux.HandleFunc("DELETE /api/v1/models/{namespace}/{name}", modelHandler.Delete)
 	apiMux.HandleFunc("GET /api/v1/events", eventsHandler.Stream)
 
 	// UI assets

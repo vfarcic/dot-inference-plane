@@ -202,6 +202,23 @@ func (c *Client) ReadSecret(ctx context.Context, namespace, name, key string) (s
 	return string(val), nil
 }
 
+// GetCRDKind reads a CRD and returns spec.names.kind.
+// This is more reliable than naively converting the resource plural name.
+func (c *Client) GetCRDKind(ctx context.Context, group, version, resource string) (string, error) {
+	if c.apiextClient == nil {
+		return "", fmt.Errorf("kubernetes client not connected")
+	}
+	crdName := resource + "." + group
+
+	// Check if we already have it in the schema cache (CRD was already fetched)
+	// We need to fetch the CRD directly to get the kind
+	crd, err := c.apiextClient.ApiextensionsV1().CustomResourceDefinitions().Get(ctx, crdName, metav1.GetOptions{})
+	if err != nil {
+		return "", fmt.Errorf("getting CRD %s: %w", crdName, err)
+	}
+	return crd.Spec.Names.Kind, nil
+}
+
 // GetCRDSchema reads a CRD and normalizes the .spec OpenAPI schema into FieldDescriptors.
 func (c *Client) GetCRDSchema(ctx context.Context, group, version, resource string) ([]types.FieldDescriptor, error) {
 	if c.apiextClient == nil {
@@ -343,15 +360,22 @@ func (c *Client) GetCR(ctx context.Context, group, version, resource, namespace,
 }
 
 // CreateCR creates a custom resource in a namespace.
+// Kind is auto-discovered from the CRD to avoid incorrect name conversions.
 func (c *Client) CreateCR(ctx context.Context, group, version, resource, namespace, name string, spec map[string]any) (*unstructured.Unstructured, error) {
 	if c.dynClient == nil {
 		return nil, fmt.Errorf("kubernetes client not connected")
 	}
+
+	kind, err := c.GetCRDKind(ctx, group, version, resource)
+	if err != nil {
+		return nil, fmt.Errorf("discovering kind for %s: %w", resource, err)
+	}
+
 	gvr := schema.GroupVersionResource{Group: group, Version: version, Resource: resource}
 	obj := &unstructured.Unstructured{
 		Object: map[string]any{
 			"apiVersion": group + "/" + version,
-			"kind":       crdResourceToKind(resource),
+			"kind":       kind,
 			"metadata": map[string]any{
 				"name":      name,
 				"namespace": namespace,
@@ -501,12 +525,3 @@ func (c *Client) WatchCR(ctx context.Context, group, version, resource string) (
 	return ch, nil
 }
 
-// crdResourceToKind converts a plural resource name to a singular kind name.
-// e.g. "clusters" -> "Cluster"
-func crdResourceToKind(resource string) string {
-	singular := strings.TrimSuffix(resource, "s")
-	if singular == "" {
-		return resource
-	}
-	return strings.ToUpper(singular[:1]) + singular[1:]
-}

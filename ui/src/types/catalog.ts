@@ -1,3 +1,5 @@
+import type { VRAMEstimate } from './model';
+
 export interface Model {
   id: string;
   author: string;
@@ -11,4 +13,12 @@ export interface Model {
 export interface CatalogResponse {
   models: Model[];
   total: number;
+}
+
+export interface ModelDetail extends Model {
+  safetensorsParameters?: Record<string, number>;
+  safetensorsTotal?: number;
+  usedStorage?: number;
+  architectures?: string[];
+  vramEstimates?: VRAMEstimate[];
 }

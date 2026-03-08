@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/vfarcic/dot-inference-plane/api/internal/catalog"
 )
@@ -17,6 +18,33 @@ type Catalog struct {
 // NewCatalog creates a new Catalog handler.
 func NewCatalog(hf *catalog.HFClient) *Catalog {
 	return &Catalog{hf: hf}
+}
+
+// Get serves a single model detail from the Hugging Face Hub API as JSON.
+// The model ID is extracted from the wildcard path (e.g. /api/v1/catalog/meta-llama/Llama-3).
+func (c *Catalog) Get(w http.ResponseWriter, r *http.Request) {
+	// Extract model ID from the wildcard path
+	id := r.PathValue("id")
+	if id == "" {
+		http.Error(w, `{"error":"model ID is required"}`, http.StatusBadRequest)
+		return
+	}
+
+	detail, err := c.hf.Get(id)
+	if err != nil {
+		if strings.Contains(err.Error(), "not found") {
+			http.Error(w, `{"error":"model not found"}`, http.StatusNotFound)
+			return
+		}
+		slog.Error("failed to fetch model detail from Hugging Face", "error", err, "id", id)
+		http.Error(w, `{"error":"failed to fetch model detail"}`, http.StatusBadGateway)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(detail); err != nil {
+		slog.Error("failed to encode model detail response", "error", err)
+	}
 }
 
 // List serves models from the Hugging Face Hub API as JSON.

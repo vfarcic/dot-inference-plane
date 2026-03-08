@@ -1,3 +1,4 @@
 kubeconfig.yaml
 gcp-creds.json
 .playwright-mcp/
+api/cmd/server/dist/

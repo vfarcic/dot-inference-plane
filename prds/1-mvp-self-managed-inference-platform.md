@@ -133,21 +133,21 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - _Note: default ProviderConfigs for in-cluster Kubernetes and Helm providers are created by the bootstrap script (InjectedIdentity). This milestone covers cloud provider ProviderConfigs that require user-supplied credentials._
 
 ### Milestone 6: Model Deployment (API + UI)
-- [ ] `GET /api/v1/catalog/{id}` — fetch single model details from HF API (`/api/models/{id}`), including `safetensors.parameters` (param count by dtype), `safetensors.total`, `usedStorage`, and `config` (architecture)
-- [ ] Resource estimation logic: calculate minimum GPU VRAM from param count + dtype (e.g., BF16 = 2 bytes/param + ~20% overhead for KV cache). Use this to determine required GPU count and type
-- [ ] Deploy form: when user selects a model, fetch its HF details and prepopulate: container image (`vllm/vllm-openai`), resource requests (GPU count, memory), and tensor parallelism based on estimated VRAM requirements
-- [ ] Cluster filtering: in the deploy form's cluster selector, only show clusters whose GPU nodes have sufficient VRAM to run the selected model (compare estimated VRAM requirement against cluster GPU capacity from M4)
-- [ ] `POST /api/v1/models` — translate input to `inference.devopstoolkit.ai/v1alpha1 LLMInference` XR (derive providerConfigName from cluster, auto-generate ingressHost)
-- [ ] `GET /api/v1/models` — list deployed models with status
-- [ ] `GET /api/v1/models/{name}` — model details including endpoint URL
-- [ ] `DELETE /api/v1/models/{name}` — delete LLMInference CR
-- [ ] Extend SSE stream for model events
-- [ ] Models UI page (deploy from catalog with one-click, list with real-time status via SSE, detail, delete)
-- [ ] Add deploy button to catalog detail page (wires into model deployment API)
-- [ ] OpenAI API endpoint display on model detail (URL + usage example)
-- [ ] Update chart RBAC for LLMInference CRs
-- [ ] Docs: model deployment API reference and UI guide (`docs/models.md`)
-- [ ] Verify: deploy model from catalog → resource estimates shown → only capable clusters listed → XR/MRs created → status visible → endpoint URL displayed → delete works
+- [x] `GET /api/v1/catalog/{id}` — fetch single model details from HF API (`/api/models/{id}`), including `safetensors.parameters` (param count by dtype), `safetensors.total`, `usedStorage`, and `config` (architecture)
+- [x] Resource estimation logic: calculate minimum GPU VRAM from param count + dtype (e.g., BF16 = 2 bytes/param + ~20% overhead for KV cache). Use this to determine required GPU count and type
+- [x] Deploy form: when user selects a model, fetch its HF details and prepopulate: container image (`vllm/vllm-openai`), resource requests (GPU count, memory), and tensor parallelism based on estimated VRAM requirements
+- [x] Cluster filtering: in the deploy form's cluster selector, only show clusters whose GPU nodes have sufficient VRAM to run the selected model (compare estimated VRAM requirement against cluster GPU capacity from M4)
+- [x] `POST /api/v1/models` — translate input to `inference.devopstoolkit.ai/v1alpha1 LLMInference` XR (derive providerConfigName from cluster, auto-generate ingressHost)
+- [x] `GET /api/v1/models` — list deployed models with status
+- [x] `GET /api/v1/models/{namespace}/{name}` — model details including endpoint URL (namespaced, consistent with LLMInference XRD scope)
+- [x] `DELETE /api/v1/models/{namespace}/{name}` — delete LLMInference CR
+- [x] Extend SSE stream for model events
+- [x] Models UI page (deploy from catalog with one-click, list with real-time status via SSE, detail, delete)
+- [x] Add deploy button to catalog detail page (wires into model deployment API)
+- [x] OpenAI API endpoint display on model detail (URL + usage example)
+- [x] Update chart RBAC for LLMInference CRs
+- [x] Docs: model deployment API reference and UI guide (`docs/models.md`)
+- [x] Verify: deploy model from catalog → resource estimates shown → only capable clusters listed → XR/MRs created → status visible → endpoint URL displayed → delete works
 - _Note: the LLMInference create form also uses the schema endpoint (same dynamic form pattern from M4), with the addition of HF-based resource estimation prepopulation_
 
 ### Milestone 7: Dashboard & Polish
@@ -254,8 +254,8 @@ The following features should each become their own PRD once the MVP is complete
 | GET | `/api/v1/compositions/{group}/{version}/{kind}` | List Crossplane compositions |
 | GET | `/api/v1/models` | List deployed models |
 | POST | `/api/v1/models` | Deploy a model |
-| GET | `/api/v1/models/{name}` | Model details |
-| DELETE | `/api/v1/models/{name}` | Undeploy model |
+| GET | `/api/v1/models/{namespace}/{name}` | Model details |
+| DELETE | `/api/v1/models/{namespace}/{name}` | Undeploy model |
 | GET | `/api/v1/catalog` | Search models from Hugging Face Hub |
 | GET | `/api/v1/catalog/{id}` | Model details from HF (includes safetensors param counts for resource estimation) |
 | GET | `/api/v1/schemas/{group}/{version}/{resource}` | CRD schema for dynamic form generation |
