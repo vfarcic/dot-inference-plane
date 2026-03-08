@@ -41,6 +41,14 @@ export default function AppLayout() {
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton
+                isActive={location.pathname.startsWith('/providers')}
+                onClick={() => navigate('/providers')}
+              >
+                Providers
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
                 isActive={location.pathname.startsWith('/clusters')}
                 onClick={() => navigate('/clusters')}
               >

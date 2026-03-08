@@ -44,3 +44,21 @@ type WatchEvent struct {
 	Type   string `json:"type"`
 	Object any    `json:"object"`
 }
+
+// ProviderCondition represents a status condition on a provider CR.
+type ProviderCondition struct {
+	Type               string `json:"type"`
+	Status             string `json:"status"`
+	LastTransitionTime string `json:"lastTransitionTime,omitempty"`
+	Reason             string `json:"reason,omitempty"`
+	Message            string `json:"message,omitempty"`
+}
+
+// Provider represents a cloud provider configuration.
+type Provider struct {
+	Name       string              `json:"name"`
+	Type       string              `json:"type"`
+	Conditions []ProviderCondition `json:"conditions"`
+	Ready      bool                `json:"ready"`
+	CreatedAt  string              `json:"createdAt"`
+}

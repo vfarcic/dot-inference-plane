@@ -55,6 +55,7 @@ func main() {
 
 	schemaHandler := handler.NewSchema(k8sClient)
 	clusterHandler := handler.NewClusterHandler(k8sClient)
+	providerHandler := handler.NewProviderHandler(k8sClient)
 
 	// SSE broadcaster
 	broadcaster := sse.NewBroadcaster()
@@ -77,6 +78,32 @@ func main() {
 		slog.Info("cluster watcher stopped")
 	}()
 
+	// Start provider watcher goroutines (one per cloud type)
+	type providerWatch struct {
+		typeName string
+		group    string
+		version  string
+	}
+	for _, pw := range []providerWatch{
+		{"aws", "aws.m.upbound.io", "v1beta1"},
+		{"gcp", "gcp.m.upbound.io", "v1beta1"},
+		{"azure", "azure.m.upbound.io", "v1beta1"},
+	} {
+		pw := pw
+		go func() {
+			watchCh, err := k8sClient.WatchCR(ctx, pw.group, pw.version, "clusterproviderconfigs")
+			if err != nil {
+				slog.Warn("failed to start provider watcher, SSE events will not be available", "type", pw.typeName, "error", err)
+				return
+			}
+			slog.Info("provider watcher started", "type", pw.typeName)
+			for event := range watchCh {
+				broadcaster.Publish("provider", event)
+			}
+			slog.Info("provider watcher stopped", "type", pw.typeName)
+		}()
+	}
+
 	// API sub-mux (auth-protected)
 	apiMux := http.NewServeMux()
 	apiMux.HandleFunc("GET /api/v1/catalog", catalogHandler.List)
@@ -87,6 +114,9 @@ func main() {
 	apiMux.HandleFunc("POST /api/v1/clusters", clusterHandler.Create)
 	apiMux.HandleFunc("GET /api/v1/clusters/{namespace}/{name}", clusterHandler.Get)
 	apiMux.HandleFunc("DELETE /api/v1/clusters/{namespace}/{name}", clusterHandler.Delete)
+	apiMux.HandleFunc("GET /api/v1/providers", providerHandler.List)
+	apiMux.HandleFunc("POST /api/v1/providers", providerHandler.Create)
+	apiMux.HandleFunc("DELETE /api/v1/providers/{name}", providerHandler.Delete)
 	apiMux.HandleFunc("GET /api/v1/events", eventsHandler.Stream)
 
 	// UI assets

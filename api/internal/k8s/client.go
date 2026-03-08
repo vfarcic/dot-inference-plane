@@ -12,6 +12,7 @@ import (
 
 	"github.com/vfarcic/dot-inference-plane/api/internal/types"
 
+	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apiextensionsclient "k8s.io/apiextensions-apiserver/pkg/client/clientset/clientset"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -372,6 +373,82 @@ func (c *Client) DeleteCR(ctx context.Context, group, version, resource, namespa
 	}
 	gvr := schema.GroupVersionResource{Group: group, Version: version, Resource: resource}
 	err := c.dynClient.Resource(gvr).Namespace(namespace).Delete(ctx, name, metav1.DeleteOptions{})
+	if err != nil {
+		return fmt.Errorf("deleting %s/%s: %w", resource, name, err)
+	}
+	return nil
+}
+
+// CreateSecret creates an opaque Secret in the given namespace.
+func (c *Client) CreateSecret(ctx context.Context, namespace, name string, data map[string][]byte) error {
+	if c.clientset == nil {
+		return fmt.Errorf("kubernetes client not connected")
+	}
+	secret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      name,
+			Namespace: namespace,
+		},
+		Type: corev1.SecretTypeOpaque,
+		Data: data,
+	}
+	_, err := c.clientset.CoreV1().Secrets(namespace).Create(ctx, secret, metav1.CreateOptions{})
+	if err != nil {
+		return fmt.Errorf("creating secret %s/%s: %w", namespace, name, err)
+	}
+	return nil
+}
+
+// DeleteSecret deletes a Secret by namespace and name.
+func (c *Client) DeleteSecret(ctx context.Context, namespace, name string) error {
+	if c.clientset == nil {
+		return fmt.Errorf("kubernetes client not connected")
+	}
+	err := c.clientset.CoreV1().Secrets(namespace).Delete(ctx, name, metav1.DeleteOptions{})
+	if err != nil {
+		return fmt.Errorf("deleting secret %s/%s: %w", namespace, name, err)
+	}
+	return nil
+}
+
+// CreateClusterCR creates a cluster-scoped custom resource.
+func (c *Client) CreateClusterCR(ctx context.Context, group, version, resource, kind, name string, spec map[string]any, labels map[string]string) (*unstructured.Unstructured, error) {
+	if c.dynClient == nil {
+		return nil, fmt.Errorf("kubernetes client not connected")
+	}
+	gvr := schema.GroupVersionResource{Group: group, Version: version, Resource: resource}
+	metadata := map[string]any{
+		"name": name,
+	}
+	if len(labels) > 0 {
+		lbls := make(map[string]any, len(labels))
+		for k, v := range labels {
+			lbls[k] = v
+		}
+		metadata["labels"] = lbls
+	}
+	obj := &unstructured.Unstructured{
+		Object: map[string]any{
+			"apiVersion": group + "/" + version,
+			"kind":       kind,
+			"metadata":   metadata,
+			"spec":       spec,
+		},
+	}
+	created, err := c.dynClient.Resource(gvr).Create(ctx, obj, metav1.CreateOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("creating %s/%s: %w", resource, name, err)
+	}
+	return created, nil
+}
+
+// DeleteClusterCR deletes a cluster-scoped custom resource by name.
+func (c *Client) DeleteClusterCR(ctx context.Context, group, version, resource, name string) error {
+	if c.dynClient == nil {
+		return fmt.Errorf("kubernetes client not connected")
+	}
+	gvr := schema.GroupVersionResource{Group: group, Version: version, Resource: resource}
+	err := c.dynClient.Resource(gvr).Delete(ctx, name, metav1.DeleteOptions{})
 	if err != nil {
 		return fmt.Errorf("deleting %s/%s: %w", resource, name, err)
 	}

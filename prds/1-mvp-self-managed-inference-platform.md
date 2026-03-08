@@ -121,15 +121,15 @@ Build **dot-inference-plane** (dot-ip) — a self-managed inference-as-a-service
 - _Note: the same schema→form pattern will be reused for LLMInference in M6_
 
 ### Milestone 5: Provider Management (API + UI)
-- [ ] `POST /api/v1/providers` — accept cloud type (aws/gcp/azure) + credentials, create K8s Secret + cloud ProviderConfig CR
-- [ ] `GET /api/v1/providers` — list connected providers with connection status
-- [ ] `DELETE /api/v1/providers/{name}` — remove ProviderConfig + Secret
-- [ ] Credential validation on connect (AWS STS GetCallerIdentity, GCP IAM, Azure identity)
-- [ ] Extend SSE for provider events
-- [ ] Providers UI page (connect, list, delete cloud providers)
-- [ ] Update chart RBAC for ProviderConfig CRs and Secrets in crossplane-system
-- [ ] Docs: provider connection guide — AWS, GCP, Azure (`docs/providers.md`)
-- [ ] Verify: connect provider with real creds → ProviderConfig healthy → previously-created clusters start reconciling
+- [x] `POST /api/v1/providers` — accept cloud type (aws/gcp/azure) + credentials, create K8s Secret + cloud ClusterProviderConfig CR
+- [x] `GET /api/v1/providers` — list connected providers with connection status
+- [x] `DELETE /api/v1/providers/{name}` — remove ClusterProviderConfig + Secret
+- [ ] Credential validation on connect (AWS STS GetCallerIdentity, GCP IAM, Azure identity) _(deferred — no cloud SDK validation by design)_
+- [x] Extend SSE for provider events
+- [x] Providers UI page (connect, list, delete cloud providers)
+- [x] Update chart RBAC for ClusterProviderConfig CRs and Secrets in crossplane-system
+- [x] Docs: provider connection guide — AWS, GCP, Azure (`docs/providers.md`)
+- [x] Verify: connect provider with real creds → ClusterProviderConfig healthy → previously-created clusters start reconciling
 - _Note: default ProviderConfigs for in-cluster Kubernetes and Helm providers are created by the bootstrap script (InjectedIdentity). This milestone covers cloud provider ProviderConfigs that require user-supplied credentials._
 
 ### Milestone 6: Model Deployment (API + UI)
@@ -198,12 +198,14 @@ The following features should each become their own PRD once the MVP is complete
 - **Cost estimation** — Show estimated hourly/monthly cost based on cloud provider, GPU type, and node count before deployment
 - **OIDC authentication** — Support Dex, Keycloak, Google, GitHub as identity providers for multi-user access
 - **RBAC** — Role-based access control (admin vs user roles)
+- **Multi-provider support per cloud type** — Currently limited to one provider per cloud type because compositions hardcode secret names (`<type>-creds`) and use the implicit `default` ClusterProviderConfig. Full multi-provider support requires two upstream changes to crossplane-kubernetes: (1) compositions accept a custom credential secret name, (2) compositions accept a providerConfigRef parameter from the XR spec. Once upstream changes land: update dot-ip to allow multiple providers per cloud type with unique secret names, and add a ProviderConfig dropdown to the cluster create form
 - **Provider credential rotation** — Update cloud credentials via UI without downtime
 - **Model update** — Change GPU count, scaling params on existing deployments
 - **Embedding model support** — *Requires cp-inf: composition tweaks for embedding-specific config*
 - **Log viewing** — View model stdout/stderr from the UI for debugging
 - **Model compatibility validation** — Enhance VRAM estimation with runtime profiling data (KV cache size at various context lengths, batch sizes). MVP uses static calculation from HF safetensors param count
 - **Hybrid cloud** — Deploy clusters across multiple providers simultaneously
+- **Cluster detail enrichment** — Show richer information on the cluster detail page: list all composed managed resources (MRs) with their individual statuses, display events, surface cloud-specific details (region, node pools, K8s version, endpoint URL), and show a resource dependency tree so users can see exactly what was provisioned and where things are stuck
 
 ### Lower Priority (P3) — Create PRDs when P2 is substantially complete
 

@@ -1,2 +1,3 @@
 kubeconfig.yaml
+gcp-creds.json
 .playwright-mcp/

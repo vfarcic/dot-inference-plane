@@ -34,6 +34,15 @@ export function useSSE({ onEvent }: UseSSEOptions) {
         }
       });
 
+      es.addEventListener('provider', (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          onEventRef.current('provider', data);
+        } catch {
+          // ignore parse errors
+        }
+      });
+
       es.onerror = () => {
         es?.close();
         if (!cancelled) {

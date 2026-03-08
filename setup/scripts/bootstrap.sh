@@ -57,6 +57,7 @@ else
     --namespace crossplane-system \
     --create-namespace \
     --version "${CROSSPLANE_VERSION}" \
+    --set 'provider.defaultActivations={*.m.upbound.io,*.m.crossplane.io}' \
     --wait --timeout 120s
   ok "Crossplane installed"
 fi

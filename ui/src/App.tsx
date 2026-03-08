@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from '@/pages/LoginPage';
 import CatalogPage from '@/pages/CatalogPage';
 import CatalogDetailPage from '@/pages/CatalogDetailPage';
+import ProvidersPage from '@/pages/ProvidersPage';
 import ClustersPage from '@/pages/ClustersPage';
 import ClusterCreatePage from '@/pages/ClusterCreatePage';
 import ClusterDetailPage from '@/pages/ClusterDetailPage';
@@ -27,6 +28,7 @@ export default function App() {
         >
           <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/catalog/*" element={<CatalogDetailPage />} />
+          <Route path="/providers" element={<ProvidersPage />} />
           <Route path="/clusters" element={<ClustersPage />} />
           <Route path="/clusters/new" element={<ClusterCreatePage />} />
           <Route path="/clusters/:namespace/:name" element={<ClusterDetailPage />} />

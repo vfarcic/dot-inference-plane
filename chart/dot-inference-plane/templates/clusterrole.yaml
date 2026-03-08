@@ -8,7 +8,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: ["secrets"]
-    verbs: ["get", "list", "watch"]
+    verbs: ["get", "list", "watch", "create", "delete"]
   - apiGroups: [""]
     resources: ["namespaces"]
     verbs: ["get", "list"]
@@ -27,4 +27,13 @@ rules:
   - apiGroups: ["pkg.crossplane.io"]
     resources: ["providerconfigs"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["aws.m.upbound.io"]
+    resources: ["clusterproviderconfigs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: ["gcp.m.upbound.io"]
+    resources: ["clusterproviderconfigs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: ["azure.m.upbound.io"]
+    resources: ["clusterproviderconfigs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
 {{- end }}

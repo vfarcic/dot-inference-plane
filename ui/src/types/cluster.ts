@@ -37,3 +37,19 @@ export interface SSEEvent {
   type: string;
   object: unknown;
 }
+
+export interface ProviderCondition {
+  type: string;
+  status: string;
+  lastTransitionTime?: string;
+  reason?: string;
+  message?: string;
+}
+
+export interface Provider {
+  name: string;
+  type: string;
+  conditions: ProviderCondition[];
+  ready: boolean;
+  createdAt: string;
+}
